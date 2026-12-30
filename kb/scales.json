@@ -1,0 +1,217 @@
+{
+  "phq9": {
+    "id": "phq9",
+    "name": "PHQ-9",
+    "domain": "lowMood",
+    "measures": "depressive symptoms",
+    "source": "phq9",
+    "stem": "Over the last 2 weeks, how often have you been bothered by any of the following problems?",
+    "options": [
+      { "label": "Not at all", "value": 0 },
+      { "label": "Several days", "value": 1 },
+      { "label": "More than half the days", "value": 2 },
+      { "label": "Nearly every day", "value": 3 }
+    ],
+    "items": [
+      { "id": "phq9_1", "text": "Little interest or pleasure in doing things" },
+      { "id": "phq9_2", "text": "Feeling down, depressed, or hopeless" },
+      { "id": "phq9_3", "text": "Trouble falling or staying asleep, or sleeping too much" },
+      { "id": "phq9_4", "text": "Feeling tired or having little energy" },
+      { "id": "phq9_5", "text": "Poor appetite or overeating" },
+      { "id": "phq9_6", "text": "Feeling bad about yourself — or that you are a failure or have let yourself or your family down" },
+      { "id": "phq9_7", "text": "Trouble concentrating on things, such as reading the newspaper or watching television" },
+      { "id": "phq9_8", "text": "Moving or speaking so slowly that other people could have noticed? Or the opposite — being so fidgety or restless that you have been moving around a lot more than usual" },
+      { "id": "phq9_9", "text": "Thoughts that you would be better off dead or of hurting yourself in some way" }
+    ],
+    "reverse": [],
+    "safetyItem": "phq9_9",
+    "functional": {
+      "id": "phq9_fn",
+      "text": "If you checked off any problems, how difficult have these problems made it for you to do your work, take care of things at home, or get along with other people?",
+      "options": [
+        { "label": "Not difficult at all", "value": 0 },
+        { "label": "Somewhat difficult", "value": 1 },
+        { "label": "Very difficult", "value": 2 },
+        { "label": "Extremely difficult", "value": 3 }
+      ]
+    },
+    "maxScore": 27,
+    "bands": [
+      { "min": 0, "max": 4, "tier": 0, "label": "Minimal or none" },
+      { "min": 5, "max": 9, "tier": 1, "label": "Mild" },
+      { "min": 10, "max": 14, "tier": 2, "label": "Moderate" },
+      { "min": 15, "max": 19, "tier": 3, "label": "Moderately severe" },
+      { "min": 20, "max": 27, "tier": 4, "label": "Severe" }
+    ],
+    "cutoff": {
+      "score": 10,
+      "text": "In the original validation, a total of 10 or more had 88% sensitivity and 88% specificity for major depression."
+    },
+    "bandsSource": "phq9"
+  },
+  "gad7": {
+    "id": "gad7",
+    "name": "GAD-7",
+    "domain": "anxiety",
+    "measures": "anxiety symptoms",
+    "source": "gad7",
+    "stem": "Over the last 2 weeks, how often have you been bothered by the following problems?",
+    "options": [
+      { "label": "Not at all", "value": 0 },
+      { "label": "Several days", "value": 1 },
+      { "label": "More than half the days", "value": 2 },
+      { "label": "Nearly every day", "value": 3 }
+    ],
+    "items": [
+      { "id": "gad7_1", "text": "Feeling nervous, anxious or on edge" },
+      { "id": "gad7_2", "text": "Not being able to stop or control worrying" },
+      { "id": "gad7_3", "text": "Worrying too much about different things" },
+      { "id": "gad7_4", "text": "Trouble relaxing" },
+      { "id": "gad7_5", "text": "Being so restless that it is hard to sit still" },
+      { "id": "gad7_6", "text": "Becoming easily annoyed or irritable" },
+      { "id": "gad7_7", "text": "Feeling afraid as if something awful might happen" }
+    ],
+    "reverse": [],
+    "safetyItem": null,
+    "functional": {
+      "id": "gad7_fn",
+      "text": "If you checked off any problems, how difficult have these made it for you to do your work, take care of things at home, or get along with other people?",
+      "options": [
+        { "label": "Not difficult at all", "value": 0 },
+        { "label": "Somewhat difficult", "value": 1 },
+        { "label": "Very difficult", "value": 2 },
+        { "label": "Extremely difficult", "value": 3 }
+      ]
+    },
+    "maxScore": 21,
+    "bands": [
+      { "min": 0, "max": 4, "tier": 0, "label": "Minimal" },
+      { "min": 5, "max": 9, "tier": 1, "label": "Mild" },
+      { "min": 10, "max": 14, "tier": 2, "label": "Moderate" },
+      { "min": 15, "max": 21, "tier": 4, "label": "Severe" }
+    ],
+    "cutoff": {
+      "score": 10,
+      "text": "In the original validation, a total of 10 or more had 89% sensitivity and 82% specificity for generalized anxiety disorder."
+    },
+    "bandsSource": "gad7"
+  },
+  "pss10": {
+    "id": "pss10",
+    "name": "PSS-10",
+    "domain": "burnout",
+    "measures": "perceived stress",
+    "source": "pss10",
+    "stem": "The questions in this scale ask you about your feelings and thoughts during the last month.",
+    "options": [
+      { "label": "Never", "value": 0 },
+      { "label": "Almost never", "value": 1 },
+      { "label": "Sometimes", "value": 2 },
+      { "label": "Fairly often", "value": 3 },
+      { "label": "Very often", "value": 4 }
+    ],
+    "items": [
+      { "id": "pss10_1", "text": "In the last month, how often have you been upset because of something that happened unexpectedly?" },
+      { "id": "pss10_2", "text": "In the last month, how often have you felt that you were unable to control the important things in your life?" },
+      { "id": "pss10_3", "text": "In the last month, how often have you felt nervous and \"stressed\"?" },
+      { "id": "pss10_4", "text": "In the last month, how often have you felt confident about your ability to handle your personal problems?" },
+      { "id": "pss10_5", "text": "In the last month, how often have you felt that things were going your way?" },
+      { "id": "pss10_6", "text": "In the last month, how often have you found that you could not cope with all the things that you had to do?" },
+      { "id": "pss10_7", "text": "In the last month, how often have you been able to control irritations in your life?" },
+      { "id": "pss10_8", "text": "In the last month, how often have you felt that you were on top of things?" },
+      { "id": "pss10_9", "text": "In the last month, how often have you been angered because of things that were outside of your control?" },
+      { "id": "pss10_10", "text": "In the last month, how often have you felt difficulties were piling up so high that you could not overcome them?" }
+    ],
+    "reverse": ["pss10_4", "pss10_5", "pss10_7", "pss10_8"],
+    "safetyItem": null,
+    "functional": null,
+    "maxScore": 40,
+    "bands": [
+      { "min": 0, "max": 13, "tier": 0, "label": "Low perceived stress" },
+      { "min": 14, "max": 26, "tier": 2, "label": "Moderate perceived stress" },
+      { "min": 27, "max": 40, "tier": 3, "label": "High perceived stress" }
+    ],
+    "cutoff": null,
+    "bandsNote": "These three bands are the ones commonly used in published work. The PSS has no clinical cutoff, so a high score describes stress levels, not a disorder.",
+    "bandsSource": "pss10"
+  },
+  "isi": {
+    "id": "isi",
+    "name": "Insomnia Severity Index",
+    "domain": "sleepDebt",
+    "measures": "insomnia symptoms",
+    "source": "isi",
+    "stem": "Please answer about your sleep over the last 2 weeks.",
+    "options": null,
+    "items": [
+      {
+        "id": "isi_1a",
+        "text": "Difficulty falling asleep",
+        "options": [
+          { "label": "None", "value": 0 }, { "label": "Mild", "value": 1 }, { "label": "Moderate", "value": 2 },
+          { "label": "Severe", "value": 3 }, { "label": "Very severe", "value": 4 }
+        ]
+      },
+      {
+        "id": "isi_1b",
+        "text": "Difficulty staying asleep",
+        "options": [
+          { "label": "None", "value": 0 }, { "label": "Mild", "value": 1 }, { "label": "Moderate", "value": 2 },
+          { "label": "Severe", "value": 3 }, { "label": "Very severe", "value": 4 }
+        ]
+      },
+      {
+        "id": "isi_1c",
+        "text": "Problems waking up too early",
+        "options": [
+          { "label": "None", "value": 0 }, { "label": "Mild", "value": 1 }, { "label": "Moderate", "value": 2 },
+          { "label": "Severe", "value": 3 }, { "label": "Very severe", "value": 4 }
+        ]
+      },
+      {
+        "id": "isi_2",
+        "text": "How satisfied or dissatisfied are you with your current sleep pattern?",
+        "options": [
+          { "label": "Very satisfied", "value": 0 }, { "label": "Satisfied", "value": 1 }, { "label": "Moderately satisfied", "value": 2 },
+          { "label": "Dissatisfied", "value": 3 }, { "label": "Very dissatisfied", "value": 4 }
+        ]
+      },
+      {
+        "id": "isi_3",
+        "text": "How noticeable to others do you think your sleep problem is in terms of impairing the quality of your life?",
+        "options": [
+          { "label": "Not at all noticeable", "value": 0 }, { "label": "A little", "value": 1 }, { "label": "Somewhat", "value": 2 },
+          { "label": "Much", "value": 3 }, { "label": "Very much noticeable", "value": 4 }
+        ]
+      },
+      {
+        "id": "isi_4",
+        "text": "How worried or distressed are you about your current sleep problem?",
+        "options": [
+          { "label": "Not at all worried", "value": 0 }, { "label": "A little", "value": 1 }, { "label": "Somewhat", "value": 2 },
+          { "label": "Much", "value": 3 }, { "label": "Very much worried", "value": 4 }
+        ]
+      },
+      {
+        "id": "isi_5",
+        "text": "To what extent do you consider your sleep problem to interfere with your daily functioning (for example daytime fatigue, mood, ability to function at work or with daily chores, concentration, memory) currently?",
+        "options": [
+          { "label": "Not at all interfering", "value": 0 }, { "label": "A little", "value": 1 }, { "label": "Somewhat", "value": 2 },
+          { "label": "Much", "value": 3 }, { "label": "Very much interfering", "value": 4 }
+        ]
+      }
+    ],
+    "reverse": [],
+    "safetyItem": null,
+    "functional": null,
+    "maxScore": 28,
+    "bands": [
+      { "min": 0, "max": 7, "tier": 0, "label": "No clinically significant insomnia" },
+      { "min": 8, "max": 14, "tier": 1, "label": "Subthreshold insomnia" },
+      { "min": 15, "max": 21, "tier": 2, "label": "Clinical insomnia, moderate severity" },
+      { "min": 22, "max": 28, "tier": 4, "label": "Clinical insomnia, severe" }
+    ],
+    "cutoff": null,
+    "bandsSource": "isi_cutoffs"
+  }
+}

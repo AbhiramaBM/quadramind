@@ -1,0 +1,103 @@
+import json
+import time
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+
+import auth
+import db
+from ai import lang as L
+from auth import current_user
+
+router = APIRouter(prefix="/api/account")
+
+
+class ProfileIn(BaseModel):
+    name: Optional[str] = Field(default=None, max_length=60)
+    language: Optional[str] = None
+    save_chats: Optional[bool] = None
+    save_reports: Optional[bool] = None
+    read_aloud: Optional[bool] = None
+
+
+class PasswordIn(BaseModel):
+    current: str
+    new: str = Field(min_length=8, max_length=200)
+
+
+class DeleteIn(BaseModel):
+    password: str
+
+
+@router.get("")
+def get(u=Depends(current_user)):
+    return auth.public(u)
+
+
+@router.put("")
+def update(p: ProfileIn, u=Depends(current_user)):
+    fields, vals = [], []
+    if p.name is not None:
+        fields.append("name=?"); vals.append(p.name.strip())
+    if p.language is not None:
+        if p.language != "auto" and p.language not in L.CHOICES:
+            raise HTTPException(400, "That language is not on the list.")
+        fields.append("language=?"); vals.append(p.language)
+    for k in ("save_chats", "save_reports", "read_aloud"):
+        v = getattr(p, k)
+        if v is not None:
+            fields.append(f"{k}=?"); vals.append(int(v))
+    if fields:
+        db.run(f"update users set {', '.join(fields)} where id=?", (*vals, u["id"]))
+    return auth.public(db.one("select * from users where id=?", (u["id"],)))
+
+
+@router.post("/password")
+def password(p: PasswordIn, u=Depends(current_user)):
+    if not auth.check_pw(p.current, u["pw_hash"]):
+        raise HTTPException(400, "Your current password is not right.")
+    db.run("update users set pw_hash=? where id=?", (auth.hash_pw(p.new), u["id"]))
+    return {"ok": True}
+
+
+@router.get("/export")
+def export(u=Depends(current_user)):
+    uid = u["id"]
+    threads = db.many("select * from threads where user_id=?", (uid,))
+    for t in threads:
+        t["messages"] = db.many("select role, content, created from messages where thread_id=? order by id", (t["id"],))
+    data = {
+        "exported_at": time.time(),
+        "profile": auth.public(u),
+        "chats": threads,
+        "reports": [json.loads(r["content"]) for r in db.many("select content from reports where user_id=?", (uid,))],
+        "mood": db.many("select day, mood, energy, sleep, tags, note from moods where user_id=?", (uid,)),
+        "journal": db.many("select created, title, body, mood from journal where user_id=?", (uid,)),
+    }
+    return JSONResponse(data, headers={"Content-Disposition": "attachment; filename=quadraminds-export.json"})
+
+
+def wipe_content(uid):
+    for t in ("threads", "assessments", "reports", "moods", "journal"):
+        db.run(f"delete from {t} where user_id=?", (uid,))
+
+
+@router.delete("/data")
+def delete_data(u=Depends(current_user)):
+    wipe_content(u["id"])
+    from routes.companion import TEMP
+    TEMP.pop(u["id"], None)
+    return {"ok": True}
+
+
+@router.post("/delete")
+def delete_account(p: DeleteIn, resp: Response, u=Depends(current_user)):
+    if not auth.check_pw(p.password, u["pw_hash"]):
+        raise HTTPException(400, "Your password is not right.")
+    from routes.companion import TEMP
+    TEMP.pop(u["id"], None)
+    db.run("delete from users where id=?", (u["id"],))  # cascades to everything else
+    resp.delete_cookie(auth.COOKIE, path="/")
+    return {"ok": True}

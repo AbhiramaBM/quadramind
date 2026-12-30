@@ -1,0 +1,93 @@
+{
+  "phq9": {
+    "book_title": "The PHQ-9: Validity of a Brief Depression Severity Measure",
+    "authors": "Kroenke K, Spitzer RL, Williams JBW",
+    "edition_or_year": "2001",
+    "publisher_or_venue": "Journal of General Internal Medicine 16(9):606-613",
+    "note": "Instrument developed by Spitzer, Williams and Kroenke with a grant from Pfizer. Free to reproduce and distribute."
+  },
+  "gad7": {
+    "book_title": "A Brief Measure for Assessing Generalized Anxiety Disorder: The GAD-7",
+    "authors": "Spitzer RL, Kroenke K, Williams JBW, Lowe B",
+    "edition_or_year": "2006",
+    "publisher_or_venue": "Archives of Internal Medicine 166(10):1092-1097",
+    "note": "Same Pfizer-funded family of instruments as the PHQ-9. Free to reproduce and distribute."
+  },
+  "pss": {
+    "book_title": "A Global Measure of Perceived Stress",
+    "authors": "Cohen S, Kamarck T, Mermelstein R",
+    "edition_or_year": "1983",
+    "publisher_or_venue": "Journal of Health and Social Behavior 24(4):385-396",
+    "note": "Original Perceived Stress Scale paper."
+  },
+  "pss10": {
+    "book_title": "Perceived Stress in a Probability Sample of the United States (PSS-10)",
+    "authors": "Cohen S, Williamson G",
+    "edition_or_year": "1988",
+    "publisher_or_venue": "In Spacapan S, Oskamp S (eds), The Social Psychology of Health. Sage",
+    "note": "Source of the 10-item version. The scale is copyrighted by Sheldon Cohen and is free for non-commercial academic use. Check permission terms before any public release."
+  },
+  "isi": {
+    "book_title": "Validation of the Insomnia Severity Index as an Outcome Measure for Insomnia Research",
+    "authors": "Bastien CH, Vallieres A, Morin CM",
+    "edition_or_year": "2001",
+    "publisher_or_venue": "Sleep Medicine 2(4):297-307",
+    "note": "The ISI is copyrighted by Charles M. Morin. Free for clinical and non-commercial academic use with attribution."
+  },
+  "isi_cutoffs": {
+    "book_title": "The Insomnia Severity Index: Psychometric Indicators to Detect Insomnia Cases and Evaluate Treatment Response",
+    "authors": "Morin CM, Belleville G, Belanger L, Ivers H",
+    "edition_or_year": "2011",
+    "publisher_or_venue": "Sleep 34(5):601-608",
+    "note": "Source for the score bands used here."
+  },
+  "dsm5tr": {
+    "book_title": "Diagnostic and Statistical Manual of Mental Disorders, Fifth Edition, Text Revision (DSM-5-TR)",
+    "authors": "American Psychiatric Association",
+    "edition_or_year": "2022",
+    "publisher_or_venue": "American Psychiatric Association Publishing",
+    "note": "Criteria are paraphrased summaries, not quoted text."
+  },
+  "icd11": {
+    "book_title": "International Classification of Diseases, 11th Revision (ICD-11)",
+    "authors": "World Health Organization",
+    "edition_or_year": "2019 (in effect 2022)",
+    "publisher_or_venue": "World Health Organization",
+    "note": "Entries paraphrased from the ICD-11 browser."
+  },
+  "beck1976": {
+    "book_title": "Cognitive Therapy and the Emotional Disorders",
+    "authors": "Beck AT",
+    "edition_or_year": "1976",
+    "publisher_or_venue": "International Universities Press",
+    "note": "Cited at book level. Chapter numbers are not given because they have not been checked against the text."
+  },
+  "beck1979": {
+    "book_title": "Cognitive Therapy of Depression",
+    "authors": "Beck AT, Rush AJ, Shaw BF, Emery G",
+    "edition_or_year": "1979",
+    "publisher_or_venue": "Guilford Press",
+    "note": "Cited at book level."
+  },
+  "linehan2015": {
+    "book_title": "DBT Skills Training Manual, Second Edition",
+    "authors": "Linehan MM",
+    "edition_or_year": "2015",
+    "publisher_or_venue": "Guilford Press",
+    "note": "Distress tolerance module. Skill names follow the manual; wording here is paraphrased."
+  },
+  "morin1993": {
+    "book_title": "Insomnia: Psychological Assessment and Management",
+    "authors": "Morin CM",
+    "edition_or_year": "1993",
+    "publisher_or_venue": "Guilford Press",
+    "note": "Cited at book level."
+  },
+  "app_policy": {
+    "book_title": "QuadraMinds safety policy",
+    "authors": "QuadraMinds team",
+    "edition_or_year": "2026",
+    "publisher_or_venue": "This project",
+    "note": "Used only for safety and scope statements, never for clinical claims."
+  }
+}

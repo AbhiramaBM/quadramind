@@ -1,0 +1,2 @@
+# optional: local speech-to-text (downloads a Whisper model on first use)
+faster-whisper>=1.0.0

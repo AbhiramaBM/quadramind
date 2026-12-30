@@ -1,0 +1,1309 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Psyche — Stage 4 Pattern Reflection</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="b9ee9731f58f0520===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#F4F6F3',
+        'on-surface': '#1E2621',
+        'surface-elevated': '#FAFBF9',
+        'on-surface-elevated': '#1E2621',
+        'surface-subtle': '#EDF1EC',
+        'on-surface-subtle': '#1E2621',
+        'on-surface-muted': '#627067',
+        'outline': '#DCE2DA',
+        'outline-strong': '#BFC9BC',
+        'primary': '#4A6B5D',
+        'on-primary': '#FFFFFF',
+        'primary-soft': '#E4ECE8',
+        'on-primary-soft': '#1E2621',
+        'secondary': '#B58363',
+        'on-secondary': '#1E2621',
+        'secondary-soft': '#F5ECE6',
+        'on-secondary-soft': '#1E2621',
+        'eucalyptus-charcoal': '#2C3E35',
+        'on-eucalyptus-charcoal': '#FAFBF9',
+        'error': '#933A3A',
+        'on-error': '#FFFFFF',
+        'error-soft': '#F7EAE9',
+        'on-error-soft': '#4A1C1C',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Newsreader"', 'sans-serif'],
+        'headline': ['"Newsreader"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '46px', letterSpacing: '-0.4px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.3px', fontWeight: '400' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '400' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '200ms',
+        'stage-transition': '400ms',
+        'drawer-slide': '400ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'stage-transition': '0ms',
+        'drawer-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-in-out',
+        'stage-transition': 'cubic-bezier(0.4, 0, 0.2, 1)',
+        'drawer-slide': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;display=swap" rel="stylesheet">
+  <style>
+    /* Custom quiet range slider matching lichen-stone & eucalyptus sage */
+    input[type="range"].psyche-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 2px;
+      background: #DCE2DA;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"].psyche-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #4A6B5D;
+      border: 2px solid #FAFBF9;
+      cursor: pointer;
+      transition: transform 200ms ease-in-out, background-color 200ms ease-in-out;
+    }
+    input[type="range"].psyche-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #2C3E35;
+    }
+    input[type="range"].psyche-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #4A6B5D;
+      border: 2px solid #FAFBF9;
+      cursor: pointer;
+    }
+    .stage-fade {
+      transition: opacity 400ms cubic-bezier(0.4, 0, 0.2, 1), transform 400ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .breathing-ring {
+      transition: transform 1000ms ease-in-out, opacity 1000ms ease-in-out;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-soft selection:text-on-surface">
+  <div class="min-h-screen flex flex-col justify-between relative overflow-x-hidden">
+
+    <!-- Top Minimal Header -->
+    <header class="w-full border-b border-outline bg-surface">
+      <div class="max-w-2xl mx-auto px-gutter-md sm:px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-sm">
+        <button type="button" onclick="goToStage(1)" class="inline-flex items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm">
+          <!-- Brand Mark: Fine-line Greek Psi (Ψ) in open circle -->
+          <svg class="w-5 h-5 text-primary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v18"></path>
+            <path d="M7.5 8.5c0 3.2 2 5.2 4.5 5.2s4.5-2 4.5-5.2"></path>
+            <path d="M4.2 17.2A9.5 9.5 0 1 1 19.8 17.2"></path>
+          </svg>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm tracking-tight text-on-surface whitespace-nowrap">psyche · quiet check-in</span>
+        </button>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <span id="header-depth-pill" data-design-text-token="mono-sm" class="hidden sm:inline-flex font-mono text-mono-sm text-on-surface-muted px-2.5 py-1 rounded-full border border-outline bg-surface-elevated">
+            Gentle 3-Min
+          </span>
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" onclick="toggleDrawer(true)" aria-label="Open Options and Tools" class="inline-flex items-center gap-1.5 rounded-full border border-outline bg-surface-elevated text-on-surface px-3 py-1.5 font-label text-label-sm transition-colors duration-state-change ease-state-change hover:border-outline-strong hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shrink-0">
+            <svg class="w-4 h-4 text-on-surface-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16"></path>
+            </svg>
+            <span data-design-text-token="label-sm" class="whitespace-nowrap">Options &amp; Tools</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hidden Clinical Marginalia Tab (Stage 2+ right-edge tab) -->
+    <button id="marginalia-trigger" type="button" onclick="toggleMarginalia(true)" aria-label="Open Clinical Pattern Evidence" class="hidden fixed right-0 top-1/2 -translate-y-1/2 z-30 bg-surface-elevated border border-r-0 border-outline rounded-l-md px-2.5 py-4 font-mono text-mono-sm text-on-surface-muted hover:text-on-surface hover:border-outline-strong transition-colors duration-state-change" style="writing-mode: vertical-rl; transform: translateY(-50%) rotate(180deg);">
+      <span id="marginalia-tab-label">Ψ Pattern Evidence: 44%</span>
+    </button>
+
+    <!-- Main Single-Column Assessment Workspace (max-w-2xl ~ 672px) -->
+    <main class="w-full max-w-2xl mx-auto px-gutter-md sm:px-gutter-lg py-section flex-grow flex flex-col justify-center">
+
+      <!-- STAGE 1: THE QUIET ENTRY -->
+      <section id="stage-1" class="stage-fade flex flex-col gap-gutter-xl">
+        <div class="flex flex-col gap-gutter-md">
+          <span id="welcome-user-label" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted">
+            Step 1 of 4 · Quiet Entry
+          </span>
+          <h1 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile sm:text-display-lg text-on-surface text-balance">
+            Take a breath. How are things feeling in your mind right now?
+          </h1>
+        </div>
+
+        <!-- Borderless Writing Space with Bottom Hairline Rule -->
+        <div class="flex flex-col gap-gutter-md">
+          <label for="entry-textarea" class="sr-only">Describe how things are feeling in your mind right now</label>
+          <textarea id="entry-textarea" rows="4" oninput="handleEntryInput()" placeholder="Write as much or as little as feels comfortable—a sentence, a few scattered thoughts, or what has been weighing on you today..." class="w-full resize-none bg-transparent border-0 border-b border-outline focus:border-primary focus:ring-0 px-0 py-gutter-sm font-body text-body-lg text-on-surface placeholder:text-on-surface-muted transition-colors duration-state-change"></textarea>
+
+          <!-- 5 Understated Mood Cues separated by dots -->
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-2 pt-gutter-xs" aria-label="Mood cues">
+            <button type="button" onclick="toggleMoodCue(&#39;overwhelmed&#39;, this)" class="mood-cue inline-flex items-center gap-1.5 font-body text-body-md text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" aria-hidden="true"><path d="M3 12c2-3 4-3 6 0s4 3 6 0 4-3 6 0"></path></svg>
+              <span>overwhelmed</span>
+            </button>
+            <span class="text-outline-strong" aria-hidden="true">·</span>
+            <button type="button" onclick="toggleMoodCue(&#39;mentally fatigued&#39;, this)" class="mood-cue inline-flex items-center gap-1.5 font-body text-body-md text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" aria-hidden="true"><path d="M5 17h14M7 13h10M9 9h6"></path></svg>
+              <span>mentally fatigued</span>
+            </button>
+            <span class="text-outline-strong" aria-hidden="true">·</span>
+            <button type="button" onclick="toggleMoodCue(&#39;restless&#39;, this)" class="mood-cue inline-flex items-center gap-1.5 font-body text-body-md text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><circle cx="12" cy="12" r="7.5"></circle></svg>
+              <span>restless</span>
+            </button>
+            <span class="text-outline-strong" aria-hidden="true">·</span>
+            <button type="button" onclick="toggleMoodCue(&#39;disconnected&#39;, this)" class="mood-cue inline-flex items-center gap-1.5 font-body text-body-md text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 3v4M12 17v4"></path></svg>
+              <span>disconnected</span>
+            </button>
+            <span class="text-outline-strong" aria-hidden="true">·</span>
+            <button type="button" onclick="toggleMoodCue(&#39;just reflecting&#39;, this)" class="mood-cue inline-flex items-center gap-1.5 font-body text-body-md text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+              <span>just reflecting</span>
+            </button>
+          </div>
+          <!-- Optional Gentle Starters -->
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted">Starters:</span>
+            <button type="button" onclick="applyStarter(&#39;My mind feels crowded with deadlines and I cannot seem to switch off.&#39;)" class="rounded-full border border-outline bg-surface-elevated px-3 py-1 font-body text-body-md text-on-surface-muted hover:text-on-surface hover:border-outline-strong transition-colors duration-state-change">
+              Hard to switch off
+            </button>
+            <button type="button" onclick="applyStarter(&#39;I have been waking up tired and carrying a low-grade heaviness.&#39;)" class="rounded-full border border-outline bg-surface-elevated px-3 py-1 font-body text-body-md text-on-surface-muted hover:text-on-surface hover:border-outline-strong transition-colors duration-state-change">
+              Waking up tired
+            </button>
+            <button type="button" onclick="applyStarter(&#39;My thoughts keep racing ahead to everything that might go wrong.&#39;)" class="rounded-full border border-outline bg-surface-elevated px-3 py-1 font-body text-body-md text-on-surface-muted hover:text-on-surface hover:border-outline-strong transition-colors duration-state-change">
+              Racing thoughts
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="advanceToStage2()" class="inline-flex items-center justify-center gap-2 rounded-full bg-eucalyptus-charcoal text-on-eucalyptus-charcoal px-6 py-3 font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span data-design-text-token="label-lg">Explore Patterns Gently →</span>
+          </button>
+          <span id="stage1-signal-hint" data-design-text-token="mono-sm" class="inline-flex items-center gap-2 font-mono text-mono-sm text-on-surface-muted">
+            <svg class="w-4 h-4 text-primary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" aria-hidden="true">
+              <path d="M2 12c2.5-4 5-4 7.5 0s5 4 7.5 0 3.5-2.5 5 0"></path>
+            </svg>
+            <span>No rushed labels · 4 quiet stages</span>
+          </span>
+        </div>
+      </section>
+
+      <!-- STAGE 2: ADAPTIVE PATTERN-MATCHING QUERIES -->
+      <section id="stage-2" class="stage-fade hidden flex-col gap-gutter-xl">
+        <!-- Peaceful Progress Note with Balance-Stone Icon -->
+        <div class="flex items-start gap-3 pb-gutter-lg border-b border-outline">
+          <svg class="w-5 h-5 text-primary shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="7" y="15" width="10" height="4" rx="2"></rect>
+            <rect x="8.5" y="10" width="7" height="3.5" rx="1.75"></rect>
+            <rect x="10" y="5.5" width="4" height="3" rx="1.5"></rect>
+          </svg>
+          <div class="flex flex-col gap-1">
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted text-pretty">
+              Gathering context slowly — answering a few targeted questions ensures an accurate reflection rather than a rushed label <span class="font-mono text-mono-sm text-on-surface">(Step 2 of 4)</span>.
+            </p>
+            <span id="stage2-focus-note" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary"></span>
+          </div>
+        </div>
+
+        <!-- Dynamically Rendered Adaptive Question Blocks -->
+        <div id="adaptive-questions-container" class="flex flex-col divide-y divide-outline"></div>
+
+        <!-- Stage 2 Footer Navigation -->
+        <div class="pt-gutter-md flex items-center justify-between gap-gutter-md border-t border-outline">
+          <button type="button" onclick="goToStage(1)" class="font-label text-label-lg text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">
+            ← Back to entry
+          </button>
+          <button type="button" onclick="advanceToStage3()" class="inline-flex items-center justify-center gap-2 rounded-full bg-eucalyptus-charcoal text-on-eucalyptus-charcoal px-6 py-3 font-label text-label-lg transition-colors duration-state-change hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span data-design-text-token="label-lg">Continue to Self-Check Tasks →</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- STAGE 3: STRUCTURED SELF-CHECK TASKS -->
+      <section id="stage-3" class="stage-fade hidden flex-col gap-gutter-xl">
+        <div class="flex flex-col gap-2">
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted">Step 3 of 4 · Verification Micro-Tasks</span>
+          <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface text-balance">
+            Three brief pauses to ground the reflection.
+          </h2>
+        </div>
+
+        <!-- Serene Task Tabs -->
+        <div data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon">
+          <div role="tablist" aria-label="Self-check tasks" class="grid grid-cols-1 sm:grid-cols-3 border-b border-outline gap-gutter-sm">
+            <button type="button" role="tab" id="task-tab-context" aria-selected="true" aria-controls="task-panel-context" onclick="switchTaskTab(&#39;context&#39;)" class="inline-flex items-center justify-start sm:justify-center gap-2 pb-3 border-b-2 border-primary text-on-surface font-label text-label-sm transition-colors duration-state-change">
+              <!-- Compass Icon -->
+              <svg class="w-4 h-4 text-primary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+              </svg>
+              <span data-design-text-token="label-sm">01 · Life Context</span>
+            </button>
+            <button type="button" role="tab" id="task-tab-lens" aria-selected="false" aria-controls="task-panel-lens" onclick="switchTaskTab(&#39;lens&#39;)" class="inline-flex items-center justify-start sm:justify-center gap-2 pb-3 border-b-2 border-transparent text-on-surface-muted hover:text-on-surface font-label text-label-sm transition-colors duration-state-change">
+              <!-- Prism Icon -->
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3l8 15H4L12 3z"></path>
+                <path d="M12 3v15"></path>
+              </svg>
+              <span data-design-text-token="label-sm">02 · Thought Lens</span>
+            </button>
+            <button type="button" role="tab" id="task-tab-breath" aria-selected="false" aria-controls="task-panel-breath" onclick="switchTaskTab(&#39;breath&#39;)" class="inline-flex items-center justify-start sm:justify-center gap-2 pb-3 border-b-2 border-transparent text-on-surface-muted hover:text-on-surface font-label text-label-sm transition-colors duration-state-change">
+              <!-- Concentric Ripple Icon -->
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3"></circle>
+                <circle cx="12" cy="12" r="6.5"></circle>
+                <circle cx="12" cy="12" r="10"></circle>
+              </svg>
+              <span data-design-text-token="label-sm">03 · Body &amp; Breath</span>
+            </button>
+          </div>
+
+          <!-- Task 01: Life Context Grid -->
+          <div role="tabpanel" id="task-panel-context" aria-labelledby="task-tab-context" class="pt-gutter-lg flex flex-col gap-gutter-md">
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">
+              Select the everyday areas carrying the most weight this week.
+            </p>
+            <div id="context-domains-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm"></div>
+            <div class="flex justify-end pt-gutter-sm">
+              <button type="button" onclick="switchTaskTab(&#39;lens&#39;)" class="font-label text-label-sm text-primary hover:underline">
+                Next: 02 · Thought Lens →
+              </button>
+            </div>
+          </div>
+
+          <!-- Task 02: Thought Lens -->
+          <div role="tabpanel" id="task-panel-lens" aria-labelledby="task-tab-lens" class="hidden pt-gutter-lg flex-col gap-gutter-lg">
+            <div class="rounded-lg bg-surface-elevated border border-outline p-gutter-lg flex flex-col gap-gutter-sm">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-secondary">Automatic Pattern Noticed</span>
+              <p id="automatic-thought-display" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface italic"></p>
+            </div>
+            <div class="flex flex-col gap-gutter-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Choose or edit a gentler, grounded perspective:</span>
+              <div id="reframe-options" class="flex flex-col gap-gutter-sm"></div>
+              <textarea id="custom-reframe-input" rows="2" oninput="state.customReframe = this.value; recomputePattern();" placeholder="Or write your own balanced thought..." class="mt-gutter-xs w-full rounded-DEFAULT border border-outline bg-surface-elevated px-3.5 py-2.5 font-body text-body-md text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"></textarea>
+            </div>
+            <div class="flex justify-end">
+              <button type="button" onclick="switchTaskTab(&#39;breath&#39;)" class="font-label text-label-sm text-primary hover:underline">
+                Next: 03 · Body &amp; Breath →
+              </button>
+            </div>
+          </div>
+
+          <!-- Task 03: Body & Breath -->
+          <div role="tabpanel" id="task-panel-breath" aria-labelledby="task-tab-breath" class="hidden pt-gutter-lg flex-col gap-gutter-xl">
+            <div class="flex flex-col gap-gutter-lg">
+              <!-- 3 Minimal Sliders -->
+              <div class="flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <label for="slider-sleep" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Sleep Restfulness</label>
+                  <span id="val-sleep" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted tabular-nums">5 / 10</span>
+                </div>
+                <input id="slider-sleep" type="range" min="1" max="10" value="5" oninput="updateBodySlider(&#39;sleep&#39;, this.value)" class="psyche-slider">
+              </div>
+              <div class="flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <label for="slider-tension" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Physical Tension</label>
+                  <span id="val-tension" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted tabular-nums">6 / 10</span>
+                </div>
+                <input id="slider-tension" type="range" min="1" max="10" value="6" oninput="updateBodySlider(&#39;tension&#39;, this.value)" class="psyche-slider">
+              </div>
+              <div class="flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <label for="slider-clarity" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Mental Clarity</label>
+                  <span id="val-clarity" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted tabular-nums">5 / 10</span>
+                </div>
+                <input id="slider-clarity" type="range" min="1" max="10" value="5" oninput="updateBodySlider(&#39;clarity&#39;, this.value)" class="psyche-slider">
+              </div>
+            </div>
+
+            <!-- Interactive 30-second Breathing Circle -->
+            <div class="rounded-lg bg-surface-elevated border border-outline p-gutter-lg flex flex-col items-center gap-gutter-md text-center">
+              <div class="relative w-36 h-36 flex items-center justify-center">
+                <svg class="w-36 h-36" viewBox="0 0 140 140" aria-hidden="true">
+                  <circle cx="70" cy="70" r="62" fill="none" stroke="#DCE2DA" stroke-width="1.25"></circle>
+                  <circle id="breath-circle-outer" cx="70" cy="70" r="46" fill="#E4ECE8" stroke="#4A6B5D" stroke-width="1.25" class="breathing-ring" style="transform: scale(0.75);"></circle>
+                  <circle id="breath-circle-inner" cx="70" cy="70" r="22" fill="none" stroke="#4A6B5D" stroke-width="1.25" class="breathing-ring" style="transform: scale(0.8);"></circle>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <span id="breath-phase-text" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Ready</span>
+                  <span id="breath-timer-text" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted tabular-nums">30s</span>
+                </div>
+              </div>
+              <div class="flex flex-col gap-1">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">30-Second Grounding Cadence</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted">Inhale 4s · Hold 4s · Exhale 6s</span>
+              </div>
+              <button id="breath-toggle-btn" type="button" onclick="toggleBreathing()" class="rounded-full border border-primary bg-primary-soft text-on-primary-soft px-5 py-2 font-label text-label-sm transition-colors duration-state-change hover:bg-primary hover:text-on-primary">
+                Start 30s Breathing
+              </button>
+            </div>
+
+            <!-- 5-4-3-2-1 Sensory Grounding Checklist -->
+            <div class="rounded-lg bg-surface-elevated border border-outline p-gutter-md flex flex-col gap-gutter-sm">
+              <button type="button" onclick="document.getElementById(&#39;sensory-list&#39;).classList.toggle(&#39;hidden&#39;)" class="flex items-center justify-between text-left w-full">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">5-4-3-2-1 Sensory Grounding</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary">Toggle checklist</span>
+              </button>
+              <div id="sensory-list" class="hidden pt-gutter-xs flex flex-col gap-2 font-body text-body-md text-on-surface-muted">
+                <label class="inline-flex items-center gap-2.5 cursor-pointer"><input type="checkbox" class="rounded-sm border-outline-strong text-primary focus:ring-primary"><span>5 things you can quietly see around you</span></label>
+                <label class="inline-flex items-center gap-2.5 cursor-pointer"><input type="checkbox" class="rounded-sm border-outline-strong text-primary focus:ring-primary"><span>4 textures you can feel (fabric, desk, floor)</span></label>
+                <label class="inline-flex items-center gap-2.5 cursor-pointer"><input type="checkbox" class="rounded-sm border-outline-strong text-primary focus:ring-primary"><span>3 distant or nearby sounds</span></label>
+                <label class="inline-flex items-center gap-2.5 cursor-pointer"><input type="checkbox" class="rounded-sm border-outline-strong text-primary focus:ring-primary"><span>2 subtle scents in the air</span></label>
+                <label class="inline-flex items-center gap-2.5 cursor-pointer"><input type="checkbox" class="rounded-sm border-outline-strong text-primary focus:ring-primary"><span>1 slow, deliberate exhale</span></label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stage 3 Footer Navigation -->
+        <div class="pt-gutter-md flex items-center justify-between gap-gutter-md border-t border-outline">
+          <button type="button" onclick="goToStage(2)" class="font-label text-label-lg text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">
+            ← Back to questions
+          </button>
+          <button type="button" onclick="unlockStage4()" class="inline-flex items-center justify-center gap-2 rounded-full bg-eucalyptus-charcoal text-on-eucalyptus-charcoal px-6 py-3 font-label text-label-lg transition-colors duration-state-change hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span data-design-text-token="label-lg">View Pattern Reflection →</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- STAGE 4: ACCURATE SYNTHESIS & WELLNESS REFLECTION SHEET -->
+      <section id="stage-4" class="stage-fade hidden flex-col gap-gutter-xl">
+        <article class="rounded-lg bg-surface-elevated border border-outline p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-xl">
+          <!-- Dossier Header -->
+          <header class="flex flex-col sm:flex-row sm:items-start justify-between gap-gutter-md pb-gutter-lg border-b border-outline">
+            <div class="flex flex-col gap-2">
+              <div class="inline-flex items-center gap-2 text-primary">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v18"></path>
+                  <path d="M7.5 8.5c0 3.2 2 5.2 4.5 5.2s4.5-2 4.5-5.2"></path>
+                  <path d="M4.2 17.2A9.5 9.5 0 1 1 19.8 17.2"></path>
+                </svg>
+                <span data-design-text-token="mono-sm" id="dossier-date" class="font-mono text-mono-sm text-on-surface-muted"></span>
+              </div>
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">
+                Pattern Reflection &amp; Support Guide
+              </h1>
+              <div>
+                <span id="dossier-accuracy-badge" data-design-text-token="mono-sm" class="inline-flex items-center gap-1.5 rounded-full bg-primary-soft text-on-primary-soft px-3 py-1 font-mono text-mono-sm tabular-nums">
+                  High Pattern Match · 88% across 8 signals
+                </span>
+              </div>
+            </div>
+            <button type="button" onclick="openExportModal()" class="self-start inline-flex items-center gap-2 rounded-full border border-outline bg-surface px-4 py-2 font-label text-label-sm text-on-surface hover:border-outline-strong hover:bg-surface-subtle transition-colors duration-state-change">
+              <svg class="w-4 h-4 text-on-surface-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+              </svg>
+              <span data-design-text-token="label-sm">Export Summary</span>
+            </button>
+          </header>
+
+          <!-- Primary Pattern Identified -->
+          <div class="flex flex-col gap-2">
+            <span data-design-text-token="mono-sm" class="self-start rounded-full bg-secondary-soft text-on-secondary-soft px-2.5 py-0.5 font-mono text-mono-sm">Primary Pattern Identified</span>
+            <h2 id="dossier-pattern-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface text-balance"></h2>
+            <p id="dossier-pattern-desc" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted text-pretty"></p>
+          </div>
+
+          <!-- How This Pattern Was Matched -->
+          <div class="pt-gutter-lg border-t border-outline flex flex-col gap-gutter-md">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">How This Pattern Was Matched</h3>
+            <ul id="dossier-evidence-list" class="flex flex-col gap-gutter-sm font-body text-body-md text-on-surface-muted"></ul>
+          </div>
+
+          <!-- Three Gentle Next Steps -->
+          <div class="pt-gutter-lg border-t border-outline flex flex-col gap-gutter-md">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Three Gentle Next Steps</h3>
+            <div id="dossier-next-steps" class="grid grid-cols-1 gap-gutter-sm"></div>
+          </div>
+
+          <!-- Closing Intention -->
+          <div class="pt-gutter-lg border-t border-outline flex flex-col gap-2">
+            <label for="closing-intention-input" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Closing Intention (optional)</label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="closing-intention-input" type="text" placeholder="One gentle boundary or reminder for tonight..." class="flex-grow rounded-DEFAULT border border-outline bg-surface px-3.5 py-2 font-body text-body-md text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+              <button type="button" onclick="saveIntention()" class="rounded-full border border-outline bg-surface px-4 py-2 font-label text-label-sm text-on-surface hover:border-primary transition-colors duration-state-change">
+                Save to Timeline
+              </button>
+            </div>
+            <span id="intention-saved-msg" class="hidden font-mono text-mono-sm text-primary">Intention saved to your mood timeline.</span>
+          </div>
+
+          <!-- Compassionate Support Footer (shown prominently on elevated distress, or toggled) -->
+          <div class="flex items-center justify-between pt-gutter-sm">
+            <button type="button" onclick="document.getElementById(&#39;support-resources-card&#39;).classList.toggle(&#39;hidden&#39;)" class="font-mono text-mono-sm text-on-surface-muted hover:text-primary">
+              Need someone to talk to? View campus &amp; 24/7 support
+            </button>
+          </div>
+          <aside id="support-resources-card" class="hidden rounded-md border border-outline bg-secondary-soft p-gutter-md flex flex-col gap-2">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-secondary-soft">Gentle Support Is Available</span>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted text-pretty">
+              When several signals point to heavy strain, speaking with a real person can lighten the load. Campus Counseling &amp; Psychological Services (open Mon–Fri, same-day quiet consults) or the 988 Lifeline (call or text 988, 24/7 free &amp; confidential) are here whenever you want support.
+            </p>
+          </aside>
+        </article>
+
+        <div class="flex items-center justify-between">
+          <button type="button" onclick="resetCheckIn()" class="font-label text-label-lg text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">
+            ↺ Start a fresh check-in
+          </button>
+          <button type="button" onclick="toggleDrawer(true)" class="font-label text-label-lg text-primary hover:underline">
+            View Mood Timeline →
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Quiet Footer -->
+    <footer class="w-full max-w-2xl mx-auto px-gutter-md sm:px-gutter-lg py-gutter-md border-t border-outline flex flex-col sm:flex-row items-center justify-between gap-2 text-on-surface-muted">
+      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">psyche · non-diagnostic reflective guide</span>
+      <a href="../login/SignIn.html" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted hover:text-on-surface">
+        Account &amp; Privacy
+      </a>
+    </footer>
+  </div>
+
+  <!-- SLIDE-OVER DRAWER: OPTIONS & TOOLS -->
+  <div id="drawer-backdrop" onclick="toggleDrawer(false)" class="hidden fixed inset-0 z-40 bg-on-surface/20 transition-opacity duration-drawer-slide"></div>
+  <aside id="options-drawer" aria-label="Options and Tools" class="fixed top-0 right-0 z-50 min-h-screen w-full max-w-md bg-surface-elevated border-l border-outline p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-xl overflow-y-auto translate-x-full transition-transform duration-drawer-slide ease-drawer-slide">
+    <div class="flex items-center justify-between pb-gutter-md border-b border-outline">
+      <div class="flex items-center gap-2">
+        <svg class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3v18M7.5 8.5c0 3.2 2 5.2 4.5 5.2s4.5-2 4.5-5.2"></path>
+        </svg>
+        <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Options &amp; Tools</span>
+      </div>
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" onclick="toggleDrawer(false)" aria-label="Close drawer" class="inline-flex items-center justify-center w-9 h-9 rounded-full border border-outline bg-surface text-on-surface-muted hover:text-on-surface">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+      </button>
+    </div>
+
+    <!-- 1. Assessment Depth Switcher -->
+    <section class="flex flex-col gap-gutter-sm">
+      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted">01 · Assessment Depth</span>
+      <div class="grid grid-cols-2 gap-gutter-sm">
+        <button id="depth-btn-gentle" type="button" onclick="setDepth(&#39;gentle&#39;)" class="rounded-DEFAULT border border-primary bg-primary-soft text-on-primary-soft px-3 py-2.5 text-left transition-colors duration-state-change">
+          <span class="block font-label text-label-sm">Gentle 3-Min Check</span>
+          <span class="block font-body text-body-md text-on-primary-soft">3 focused queries</span>
+        </button>
+        <button id="depth-btn-deep" type="button" onclick="setDepth(&#39;deep&#39;)" class="rounded-DEFAULT border border-outline bg-surface text-on-surface px-3 py-2.5 text-left transition-colors duration-state-change">
+          <span class="block font-label text-label-sm">Deep Pattern Inquiry</span>
+          <span class="block font-body text-body-md text-on-surface-muted">4–5 nuanced queries</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. Standalone Psychology & Grounding Tasks -->
+    <section class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-outline">
+      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted">02 · Standalone Grounding Tasks</span>
+      <div class="flex flex-col gap-2">
+        <button type="button" onclick="openStandaloneTask(&#39;breath&#39;)" class="w-full rounded-DEFAULT border border-outline bg-surface px-gutter-md py-2.5 flex items-center justify-between hover:border-primary transition-colors duration-state-change">
+          <span class="inline-flex items-center gap-2.5 font-label text-label-sm text-on-surface">
+            <svg class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><circle cx="12" cy="12" r="7"></circle></svg>
+            <span>Breathing Ripple (30s)</span>
+          </span>
+          <span class="font-mono text-mono-sm text-on-surface-muted">Open →</span>
+        </button>
+        <button type="button" onclick="openStandaloneTask(&#39;lens&#39;)" class="w-full rounded-DEFAULT border border-outline bg-surface px-gutter-md py-2.5 flex items-center justify-between hover:border-primary transition-colors duration-state-change">
+          <span class="inline-flex items-center gap-2.5 font-label text-label-sm text-on-surface">
+            <svg class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><path d="M12 3l8 15H4L12 3z"></path></svg>
+            <span>Thought Reframer</span>
+          </span>
+          <span class="font-mono text-mono-sm text-on-surface-muted">Open →</span>
+        </button>
+        <button type="button" onclick="openStandaloneTask(&#39;context&#39;)" class="w-full rounded-DEFAULT border border-outline bg-surface px-gutter-md py-2.5 flex items-center justify-between hover:border-primary transition-colors duration-state-change">
+          <span class="inline-flex items-center gap-2.5 font-label text-label-sm text-on-surface">
+            <svg class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
+            <span>Context Compass</span>
+          </span>
+          <span class="font-mono text-mono-sm text-on-surface-muted">Open →</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. Mood & Reflection Timeline -->
+    <section class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-outline">
+      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted">03 · Mood &amp; Reflection Timeline</span>
+      <ul id="mood-timeline-list" class="flex flex-col gap-2.5"></ul>
+    </section>
+
+    <!-- 4. Pattern Logic Inspector -->
+    <section class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-outline">
+      <div class="flex items-center justify-between">
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted">04 · Pattern Logic Inspector</span>
+        <button type="button" onclick="openExportModal()" class="font-label text-label-sm text-primary hover:underline">Export JSON</button>
+      </div>
+      <div id="drawer-logic-weights" class="rounded-DEFAULT border border-outline bg-surface p-gutter-md flex flex-col gap-2 font-mono text-mono-sm"></div>
+      <div class="flex items-center justify-between pt-gutter-xs">
+        <button type="button" onclick="clearSessionData()" class="font-mono text-mono-sm text-on-surface-muted hover:text-error transition-colors duration-state-change">
+          Clear local session data
+        </button>
+        <a href="../login/SignIn.html" class="font-label text-label-sm text-primary hover:underline">Switch account</a>
+      </div>
+    </section>
+  </aside>
+
+  <!-- HIDDEN CLINICAL MARGINALIA PANEL -->
+  <aside id="marginalia-panel" aria-label="Clinical Pattern Evidence" class="fixed top-0 right-0 z-50 min-h-screen w-full max-w-sm bg-surface-elevated border-l border-outline p-gutter-lg flex flex-col gap-gutter-lg overflow-y-auto translate-x-full transition-transform duration-drawer-slide ease-drawer-slide">
+    <div class="flex items-center justify-between pb-gutter-sm border-b border-outline">
+      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary">Ψ Clinical Marginalia</span>
+      <button type="button" onclick="toggleMarginalia(false)" aria-label="Close marginalia" class="w-8 h-8 rounded-full border border-outline flex items-center justify-center text-on-surface-muted hover:text-on-surface">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+      </button>
+    </div>
+    <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted text-balance">
+      Real-time pattern weighting across competing hypotheses. Collapsed by default to preserve calm.
+    </p>
+    <div id="marginalia-bars" class="flex flex-col gap-gutter-md"></div>
+    <div class="pt-gutter-md border-t border-outline flex flex-col gap-1">
+      <span class="font-mono text-mono-sm text-on-surface-muted">Signals gathered</span>
+      <span id="marginalia-signal-count" class="font-mono text-mono-sm text-on-surface tabular-nums">0 signals</span>
+    </div>
+  </aside>
+
+  <!-- EXPORT SUMMARY / JSON MODAL -->
+  <div id="export-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-gutter-md bg-on-surface/25">
+    <div class="w-full max-w-lg rounded-lg bg-surface-elevated border border-outline p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between pb-gutter-sm border-b border-outline">
+        <h3 class="font-headline text-headline-md text-on-surface">Reflection Summary &amp; JSON</h3>
+        <button type="button" onclick="closeExportModal()" aria-label="Close export modal" class="w-8 h-8 rounded-full border border-outline flex items-center justify-center text-on-surface-muted hover:text-on-surface">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <textarea id="export-preview-text" rows="10" readonly class="w-full rounded-DEFAULT border border-outline bg-surface p-gutter-sm font-mono text-mono-sm text-on-surface"></textarea>
+      <div class="flex items-center justify-between gap-2">
+        <span id="copy-status" class="font-mono text-mono-sm text-primary"></span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="setExportFormat(&#39;summary&#39;)" class="rounded-full border border-outline px-3.5 py-1.5 font-label text-label-sm hover:bg-surface-subtle">Summary</button>
+          <button type="button" onclick="setExportFormat(&#39;json&#39;)" class="rounded-full border border-outline px-3.5 py-1.5 font-label text-label-sm hover:bg-surface-subtle">JSON</button>
+          <button type="button" onclick="copyExportText()" class="rounded-full bg-eucalyptus-charcoal text-on-eucalyptus-charcoal px-4 py-1.5 font-label text-label-sm hover:bg-primary">Copy Text</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PATTERNS = {
+      burnout: {
+        id: 'burnout',
+        label: 'Sustained Cognitive Overload with Restless Sleep',
+        desc: 'Your responses point toward prolonged mental exertion where the mind stays in problem-solving mode even after work or study stops.',
+        thought: '"If I slow down for even one evening, everything I am holding together will fall behind."',
+        reframes: [
+          'Stepping back for an hour restores the clarity I need to continue sustainably.',
+          'My worth is not measured by how much tension I carry through the day.',
+          'Doing one small thing slowly is better than pushing through exhaustion.'
+        ],
+        nextSteps: [
+          { tag: 'Right now · 2 min', text: 'Close extra tabs, drop your shoulders away from your ears, and name one task that can wait until tomorrow.' },
+          { tag: 'Tonight', text: 'Set a gentle 30-minute screen-free buffer before sleep—dim lighting and warm water or tea.' },
+          { tag: 'Journal prompt', text: 'What expectation am I carrying today that nobody actually asked me to hold alone?' }
+        ]
+      },
+      sleepDebt: {
+        id: 'sleepDebt',
+        label: 'Cumulative Sleep Debt & Nervous System Fatigue',
+        desc: 'Physical tiredness and fragmented rest appear to be amplifying everyday stressors, making ordinary decisions feel heavier than usual.',
+        thought: '"I should still be able to function at full speed even though I have barely rested."',
+        reframes: [
+          'Fatigue is a biological signal for repair, not a personal shortcoming.',
+          'Lowering my pace today protects my energy for the rest of the week.',
+          'Rest is productive recovery, not lost time.'
+        ],
+        nextSteps: [
+          { tag: 'Right now · 2 min', text: 'Step away from bright screens and take 4 slow breaths with a longer exhale.' },
+          { tag: 'Tonight', text: 'Aim for a consistent wind-down cue 45 minutes earlier than last night.' },
+          { tag: 'Journal prompt', text: 'What is one small boundary that would protect my sleep this week?' }
+        ]
+      },
+      anxiety: {
+        id: 'anxiety',
+        label: 'Heightened Vigilance & Racing Anticipation',
+        desc: 'Your mind is scanning ahead for what might go wrong, keeping your body slightly braced and making stillness feel unfamiliar.',
+        thought: '"Something important is about to slip if I do not keep monitoring every detail."',
+        reframes: [
+          'Uncertainty is uncomfortable, yet I can handle things one step at a time.',
+          'A racing thought is a protective alarm, not a prediction of what will happen.',
+          'Right now, in this exact minute, I am safe enough to exhale.'
+        ],
+        nextSteps: [
+          { tag: 'Right now · 2 min', text: 'Name 3 quiet textures or sounds in the room around you to anchor into the present.' },
+          { tag: 'Tonight', text: 'Write down tomorrow’s top 2 priorities on paper so your mind does not have to rehearse them overnight.' },
+          { tag: 'Journal prompt', text: 'Which worry is about something I can influence today, and which can I set down for tonight?' }
+        ]
+      },
+      lowMood: {
+        id: 'lowMood',
+        label: 'Quiet Emotional Depletion & Disconnection',
+        desc: 'Things may feel muted, distant, or heavier to initiate right now—often a sign that emotional reserves have been running low.',
+        thought: '"Nothing I do right now seems to make much difference, so why even start?"',
+        reframes: [
+          'Low energy makes everything look dimmer; this feeling is a weather pattern, not permanent.',
+          'I do not need to feel motivated first—one tiny, gentle action is enough.',
+          'Reaching out to one trusted person does not have to be a big conversation.'
+        ],
+        nextSteps: [
+          { tag: 'Right now · 2 min', text: 'Drink a glass of water and sit near natural light or a window for a few quiet breaths.' },
+          { tag: 'Tonight', text: 'Send a brief, low-pressure message to a friend or family member just to say hello.' },
+          { tag: 'Journal prompt', text: 'What used to bring me a small sense of warmth or ease that I could revisit gently?' }
+        ]
+      }
+    };
+
+    const QUESTION_BANK = {
+      burnout: [
+        { id: 'q_b1', text: 'How often does your mind keep rehearsing tasks or deadlines after you try to stop for the day?' },
+        { id: 'q_b2', text: 'How often do you feel mentally foggy or irritable when switching between responsibilities?' },
+        { id: 'q_b3', text: 'How often does resting feel uncomfortable, as if you should be catching up instead?' },
+        { id: 'q_b4', text: 'How often have you skipped meals, breaks, or movement because your workload felt too urgent?' }
+      ],
+      sleepDebt: [
+        { id: 'q_s1', text: 'How often do you wake up feeling as though your sleep did not actually restore you?' },
+        { id: 'q_s2', text: 'How often do you rely on caffeine or willpower to push through afternoon heaviness?' },
+        { id: 'q_s3', text: 'How often does your bedtime drift later because evening feels like your only quiet time?' },
+        { id: 'q_s4', text: 'How often do physical aches or heavy eyelids show up during the morning?' }
+      ],
+      anxiety: [
+        { id: 'q_a1', text: 'How often do thoughts loop around worst-case scenarios or things you cannot immediately control?' },
+        { id: 'q_a2', text: 'How often do you notice tightness in your chest, jaw, or shoulders without an obvious physical cause?' },
+        { id: 'q_a3', text: 'How often do you feel restless—unable to settle into one quiet activity for ten minutes?' },
+        { id: 'q_a4', text: 'How often does a small unexpected change disrupt your sense of steadiness?' }
+      ],
+      lowMood: [
+        { id: 'q_l1', text: 'How often have everyday activities felt muted or harder to care about lately?' },
+        { id: 'q_l2', text: 'How often do you feel disconnected from people around you, even when you are in the same room?' },
+        { id: 'q_l3', text: 'How often does starting a small task feel like moving through heavy water?' },
+        { id: 'q_l4', text: 'How often are you quietly hard on yourself for not feeling more upbeat?' }
+      ]
+    };
+
+    const DOMAINS = [
+      { id: 'Studies & Work', desc: 'Deadlines, focus, workload' },
+      { id: 'Sleep Rhythm', desc: 'Restfulness & wake cycles' },
+      { id: 'Relationships', desc: 'Connection & boundaries' },
+      { id: 'Finances', desc: 'Stability & planning' },
+      { id: 'Health', desc: 'Energy & physical care' },
+      { id: 'Future Direction', desc: 'Clarity & next steps' }
+    ];
+
+    const state = {
+      stage: 1,
+      depth: 'gentle',
+      entryText: '',
+      selectedCues: [],
+      answers: {},
+      selectedDomains: ['Studies & Work', 'Sleep Rhythm'],
+      selectedReframeIdx: 0,
+      customReframe: '',
+      body: { sleep: 5, tension: 6, clarity: 5 },
+      scores: { burnout: 34, sleepDebt: 24, anxiety: 22, lowMood: 20 },
+      primaryPattern: 'burnout',
+      confidence: 44,
+      timeline: [
+        { date: 'Dec 08 · Evening', pattern: 'Sustained Cognitive Overload', tone: 'sand' },
+        { date: 'Dec 05 · Morning', pattern: 'Rested & Steady Baseline', tone: 'sage' },
+        { date: 'Dec 02 · Afternoon', pattern: 'Heightened Vigilance', tone: 'sand' }
+      ],
+      breathingActive: false,
+      breathingTimer: null,
+      breathingSeconds: 30,
+      exportFormat: 'summary'
+    };
+
+    // Init user greeting if signed in
+    try {
+      const saved = JSON.parse(localStorage.getItem('psyche_user') || 'null');
+      if (saved && saved.name) {
+        document.getElementById('welcome-user-label').textContent = 'Step 1 of 4 · Quiet Entry for ' + saved.name;
+      }
+    } catch (e) {}
+
+    function handleEntryInput() {
+      state.entryText = document.getElementById('entry-textarea').value;
+      recomputePattern();
+    }
+
+    function toggleMoodCue(cue, btn) {
+      const idx = state.selectedCues.indexOf(cue);
+      if (idx === -1) {
+        state.selectedCues.push(cue);
+        btn.classList.remove('text-on-surface-muted');
+        btn.classList.add('text-primary', 'font-medium');
+      } else {
+        state.selectedCues.splice(idx, 1);
+        btn.classList.add('text-on-surface-muted');
+        btn.classList.remove('text-primary', 'font-medium');
+      }
+      recomputePattern();
+    }
+
+    function recomputePattern() {
+      const text = (state.entryText + ' ' + state.selectedCues.join(' ')).toLowerCase();
+      let raw = { burnout: 18, sleepDebt: 15, anxiety: 16, lowMood: 14 };
+
+      if (/overwhelm|work|study|exam|deadline|focus|behind|fatigued|burnout|exhaust/.test(text)) raw.burnout += 26;
+      if (/sleep|tired|insomnia|wake|exhausted|fatigued|nap|night/.test(text)) raw.sleepDebt += 26;
+      if (/restless|anxious|worry|racing|panic|nervous|tense|heart|overthink/.test(text)) raw.anxiety += 28;
+      if (/disconnected|sad|empty|numb|lonely|down|heavy|hopeless|low/.test(text)) raw.lowMood += 28;
+      if (/reflecting/.test(text)) { raw.burnout += 6; raw.lowMood += 6; }
+
+      // Stage 2 frequency & intensity signals
+      let answeredCount = 0;
+      let totalIntensity = 0;
+      Object.values(state.answers).forEach(ans => {
+        answeredCount++;
+        const freqWeight = { 'Rarely': 2, 'Sometimes': 6, 'Often': 12, 'Almost daily': 18 }[ans.freq] || 6;
+        const intensityWeight = Number(ans.intensity || 5) * 1.4;
+        totalIntensity += Number(ans.intensity || 5);
+        raw[ans.domain] += freqWeight + intensityWeight;
+      });
+
+      // Stage 3 context & body signals
+      if (state.selectedDomains.includes('Studies & Work')) raw.burnout += 10;
+      if (state.selectedDomains.includes('Sleep Rhythm')) raw.sleepDebt += 12;
+      if (state.selectedDomains.includes('Future Direction')) raw.anxiety += 8;
+      if (state.selectedDomains.includes('Relationships')) raw.lowMood += 9;
+
+      if (state.body.sleep <= 4) raw.sleepDebt += 14;
+      if (state.body.tension >= 7) raw.anxiety += 12;
+      if (state.body.clarity <= 4) raw.burnout += 10;
+
+      const sum = Object.values(raw).reduce((a, b) => a + b, 0) || 1;
+      Object.keys(raw).forEach(k => {
+        state.scores[k] = Math.round((raw[k] / sum) * 100);
+      });
+
+      const sorted = Object.entries(state.scores).sort((a, b) => b[1] - a[1]);
+      state.primaryPattern = sorted[0][0];
+
+      // Confidence grows deliberately with multi-stage evidence (never 95% on Stage 1 alone)
+      const baseConf = 28 + Math.min(18, text.trim().length > 10 ? 16 : 6);
+      const qConf = answeredCount * 9;
+      const taskConf = (state.selectedDomains.length > 0 ? 8 : 0) + (state.stage >= 3 ? 10 : 0);
+      state.confidence = Math.min(94, baseConf + qConf + taskConf);
+
+      updateMarginaliaUI(answeredCount, totalIntensity);
+    }
+
+    function updateMarginaliaUI(answeredCount = 0, totalIntensity = 0) {
+      const label = document.getElementById('marginalia-tab-label');
+      if (label) label.textContent = 'Ψ Pattern Evidence: ' + state.confidence + '%';
+
+      const names = {
+        burnout: 'Cognitive Overload',
+        sleepDebt: 'Sleep Debt',
+        anxiety: 'Heightened Vigilance',
+        lowMood: 'Emotional Depletion'
+      };
+
+      const barsHTML = Object.entries(state.scores).map(([k, val]) => `
+        <div class="flex flex-col gap-1">
+          <div class="flex justify-between font-mono text-mono-sm">
+            <span class="text-on-surface">${names[k]}</span>
+            <span class="text-on-surface-muted tabular-nums">${val}%</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-surface-subtle overflow-hidden">
+            <div class="h-full bg-primary rounded-full transition-all duration-state-change" style="width: ${val}%;"></div>
+          </div>
+        </div>
+      `).join('');
+
+      const mBars = document.getElementById('marginalia-bars');
+      if (mBars) mBars.innerHTML = barsHTML;
+
+      const dWeights = document.getElementById('drawer-logic-weights');
+      if (dWeights) dWeights.innerHTML = barsHTML;
+
+      const sigCount = (state.entryText.trim() ? 1 : 0) + state.selectedCues.length + answeredCount + state.selectedDomains.length;
+      const mCount = document.getElementById('marginalia-signal-count');
+      if (mCount) mCount.textContent = sigCount + ' multi-stage signals · ' + state.confidence + '% match';
+    }
+
+    function goToStage(n) {
+      state.stage = n;
+      [1, 2, 3, 4].forEach(i => {
+        const el = document.getElementById('stage-' + i);
+        if (i === n) {
+          el.classList.remove('hidden');
+          el.classList.add('flex');
+        } else {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        }
+      });
+      const margTrigger = document.getElementById('marginalia-trigger');
+      if (n >= 2) {
+        margTrigger.classList.remove('hidden');
+      } else {
+        margTrigger.classList.add('hidden');
+        toggleMarginalia(false);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function advanceToStage2() {
+      recomputePattern();
+      renderAdaptiveQuestions();
+      goToStage(2);
+    }
+
+    function renderAdaptiveQuestions() {
+      const sorted = Object.entries(state.scores).sort((a, b) => b[1] - a[1]);
+      const top1 = sorted[0][0];
+      const top2 = sorted[1][0];
+      const count = state.depth === 'deep' ? 4 : 3;
+
+      const chosen = [
+        { domain: top1, ...QUESTION_BANK[top1][0] },
+        { domain: top1, ...QUESTION_BANK[top1][1] },
+        { domain: top2, ...QUESTION_BANK[top2][0] }
+      ];
+      if (count === 4) {
+        chosen.push({ domain: top1, ...QUESTION_BANK[top1][2] });
+      }
+
+      const focusNames = {
+        burnout: 'Cognitive load & pacing',
+        sleepDebt: 'Restfulness & recovery',
+        anxiety: 'Nervous system & anticipation',
+        lowMood: 'Energy & emotional connection'
+      };
+      document.getElementById('stage2-focus-note').textContent = 'Exploring: ' + focusNames[top1] + ' · ' + focusNames[top2];
+
+      const container = document.getElementById('adaptive-questions-container');
+      container.innerHTML = chosen.map((q, idx) => {
+        if (!state.answers[q.id]) {
+          state.answers[q.id] = { domain: q.domain, freq: 'Sometimes', intensity: 5, note: '' };
+        }
+        const cur = state.answers[q.id];
+        const freqs = ['Rarely', 'Sometimes', 'Often', 'Almost daily'];
+        return `
+          <div class="py-gutter-lg flex flex-col gap-gutter-md">
+            <h3 class="font-headline text-headline-md text-on-surface text-pretty">${q.text}</h3>
+            <div class="flex flex-wrap gap-2" role="group" aria-label="Frequency">
+              ${freqs.map(f => {
+                const active = cur.freq === f;
+                return `<button type="button" onclick="setAnswerFreq('${q.id}', '${f}', this)" class="freq-pill-${q.id} rounded-full px-3.5 py-1.5 font-label text-label-sm border transition-colors duration-state-change ${active ? 'border-primary bg-primary text-on-primary' : 'border-outline bg-surface-elevated text-on-surface-muted hover:text-on-surface'}">${f}</button>`;
+              }).join('')}
+            </div>
+            <div class="flex flex-col gap-1.5 pt-1">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-sm text-on-surface-muted">Intensity</span>
+                <span id="q-int-val-${q.id}" class="font-mono text-mono-sm text-on-surface tabular-nums">${cur.intensity} / 10</span>
+              </div>
+              <input type="range" min="1" max="10" value="${cur.intensity}" oninput="setAnswerIntensity('${q.id}', this.value)" class="psyche-slider" aria-label="Intensity from 1 to 10">
+            </div>
+            <div>
+              <button type="button" onclick="toggleNoteInput('${q.id}')" class="font-mono text-mono-sm text-on-surface-muted hover:text-primary">+ add a brief note</button>
+              <input id="q-note-${q.id}" type="text" value="${cur.note}" oninput="state.answers['${q.id}'].note = this.value" placeholder="Optional context..." class="${cur.note ? '' : 'hidden'} mt-2 w-full rounded-DEFAULT border border-outline bg-surface-elevated px-3 py-1.5 font-body text-body-md text-on-surface focus:border-primary focus:outline-none">
+            </div>
+          </div>
+        `;
+      }).join('');
+      recomputePattern();
+    }
+
+    function setAnswerFreq(qId, freq, btn) {
+      state.answers[qId].freq = freq;
+      document.querySelectorAll('.freq-pill-' + qId).forEach(el => {
+        const isTarget = el === btn;
+        el.classList.toggle('border-primary', isTarget);
+        el.classList.toggle('bg-primary', isTarget);
+        el.classList.toggle('text-on-primary', isTarget);
+        el.classList.toggle('border-outline', !isTarget);
+        el.classList.toggle('bg-surface-elevated', !isTarget);
+        el.classList.toggle('text-on-surface-muted', !isTarget);
+      });
+      recomputePattern();
+    }
+
+    function setAnswerIntensity(qId, val) {
+      state.answers[qId].intensity = Number(val);
+      document.getElementById('q-int-val-' + qId).textContent = val + ' / 10';
+      recomputePattern();
+    }
+
+    function toggleNoteInput(qId) {
+      const inp = document.getElementById('q-note-' + qId);
+      inp.classList.toggle('hidden');
+      if (!inp.classList.contains('hidden')) inp.focus();
+    }
+
+    function advanceToStage3() {
+      recomputePattern();
+      renderStage3Tasks();
+      goToStage(3);
+    }
+
+    function renderStage3Tasks() {
+      const grid = document.getElementById('context-domains-grid');
+      grid.innerHTML = DOMAINS.map(d => {
+        const active = state.selectedDomains.includes(d.id);
+        return `
+          <button type="button" onclick="toggleDomain('${d.id}')" class="rounded-md border p-gutter-md text-left transition-colors duration-state-change ${active ? 'border-primary bg-primary-soft' : 'border-outline bg-surface-elevated hover:border-outline-strong'}">
+            <span class="block font-title text-title-md text-on-surface">${d.id}</span>
+            <span class="block font-body text-body-md text-on-surface-muted">${d.desc}</span>
+          </button>
+        `;
+      }).join('');
+
+      const pat = PATTERNS[state.primaryPattern];
+      document.getElementById('automatic-thought-display').textContent = pat.thought;
+      document.getElementById('reframe-options').innerHTML = pat.reframes.map((r, i) => {
+        const active = state.selectedReframeIdx === i;
+        return `
+          <button type="button" onclick="selectReframe(${i})" class="rounded-DEFAULT border p-gutter-md text-left font-body text-body-md transition-colors duration-state-change ${active ? 'border-primary bg-primary-soft text-on-primary-soft' : 'border-outline bg-surface-elevated text-on-surface-muted hover:text-on-surface'}">
+            ${r}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleDomain(id) {
+      const idx = state.selectedDomains.indexOf(id);
+      if (idx === -1) state.selectedDomains.push(id);
+      else state.selectedDomains.splice(idx, 1);
+      recomputePattern();
+      renderStage3Tasks();
+    }
+
+    function selectReframe(i) {
+      state.selectedReframeIdx = i;
+      renderStage3Tasks();
+    }
+
+    function switchTaskTab(tab) {
+      ['context', 'lens', 'breath'].forEach(t => {
+        const btn = document.getElementById('task-tab-' + t);
+        const panel = document.getElementById('task-panel-' + t);
+        const active = t === tab;
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        btn.classList.toggle('border-primary', active);
+        btn.classList.toggle('text-on-surface', active);
+        btn.classList.toggle('border-transparent', !active);
+        btn.classList.toggle('text-on-surface-muted', !active);
+        panel.classList.toggle('hidden', !active);
+        panel.classList.toggle('flex', active);
+      });
+    }
+
+    function updateBodySlider(key, val) {
+      state.body[key] = Number(val);
+      document.getElementById('val-' + key).textContent = val + ' / 10';
+      recomputePattern();
+    }
+
+    function toggleBreathing() {
+      const btn = document.getElementById('breath-toggle-btn');
+      const outer = document.getElementById('breath-circle-outer');
+      const inner = document.getElementById('breath-circle-inner');
+      const phaseEl = document.getElementById('breath-phase-text');
+      const timerEl = document.getElementById('breath-timer-text');
+
+      if (state.breathingActive) {
+        clearInterval(state.breathingTimer);
+        state.breathingActive = false;
+        state.breathingSeconds = 30;
+        outer.style.transform = 'scale(0.75)';
+        inner.style.transform = 'scale(0.8)';
+        phaseEl.textContent = 'Ready';
+        timerEl.textContent = '30s';
+        btn.textContent = 'Start 30s Breathing';
+        return;
+      }
+
+      state.breathingActive = true;
+      state.breathingSeconds = 30;
+      btn.textContent = 'Pause Breathing';
+      let elapsed = 0;
+
+      const tick = () => {
+        const cyclePos = elapsed % 14;
+        if (cyclePos < 4) {
+          phaseEl.textContent = 'Inhale';
+          outer.style.transform = 'scale(1.0)';
+          inner.style.transform = 'scale(1.05)';
+        } else if (cyclePos < 8) {
+          phaseEl.textContent = 'Hold';
+          outer.style.transform = 'scale(1.0)';
+          inner.style.transform = 'scale(1.05)';
+        } else {
+          phaseEl.textContent = 'Exhale';
+          outer.style.transform = 'scale(0.7)';
+          inner.style.transform = 'scale(0.75)';
+        }
+        timerEl.textContent = state.breathingSeconds + 's';
+        if (state.breathingSeconds <= 0) {
+          clearInterval(state.breathingTimer);
+          state.breathingActive = false;
+          phaseEl.textContent = 'Complete';
+          btn.textContent = 'Repeat 30s';
+          return;
+        }
+        state.breathingSeconds--;
+        elapsed++;
+      };
+      tick();
+      state.breathingTimer = setInterval(tick, 1000);
+    }
+
+    function unlockStage4() {
+      recomputePattern();
+      const pat = PATTERNS[state.primaryPattern];
+      const now = new Date();
+      document.getElementById('dossier-date').textContent = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      const sigCount = (state.entryText.trim() ? 1 : 0) + state.selectedCues.length + Object.keys(state.answers).length + state.selectedDomains.length + 3;
+      document.getElementById('dossier-accuracy-badge').textContent = 'High Pattern Match · ' + state.confidence + '% across ' + sigCount + ' signals';
+      document.getElementById('dossier-pattern-title').textContent = pat.label;
+      document.getElementById('dossier-pattern-desc').textContent = pat.desc;
+
+      const cuesLabel = state.selectedCues.length ? state.selectedCues.join(', ') : 'quiet written reflection';
+      const freqSummary = Object.values(state.answers).map(a => a.freq.toLowerCase()).slice(0, 2).join(' and ') || 'consistent';
+      const domainsLabel = state.selectedDomains.length ? state.selectedDomains.join(', ') : 'daily pacing';
+
+      document.getElementById('dossier-evidence-list').innerHTML = `
+        <li class="flex items-start gap-2.5"><span class="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0"></span><span><strong>Entry reflection:</strong> Your opening cues (${cuesLabel}) pointed toward ${pat.label.toLowerCase()}.</span></li>
+        <li class="flex items-start gap-2.5"><span class="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0"></span><span><strong>Follow-up queries:</strong> Responses indicated ${freqSummary} strain, with physical tension at ${state.body.tension}/10 and sleep restfulness at ${state.body.sleep}/10.</span></li>
+        <li class="flex items-start gap-2.5"><span class="w-1.5 h-1.5 rounded-full bg-secondary mt-2 shrink-0"></span><span><strong>Context &amp; lens:</strong> External focus on ${domainsLabel}, paired with a grounded reframe.</span></li>
+      `;
+
+      document.getElementById('dossier-next-steps').innerHTML = pat.nextSteps.map(s => `
+        <div class="rounded-DEFAULT border border-outline bg-surface p-gutter-md flex flex-col gap-1">
+          <span class="font-mono text-mono-sm text-primary">${s.tag}</span>
+          <p class="font-body text-body-md text-on-surface">${s.text}</p>
+        </div>
+      `).join('');
+
+      const avgIntensity = Object.values(state.answers).reduce((acc, a) => acc + Number(a.intensity || 5), 0) / Math.max(1, Object.keys(state.answers).length);
+      const supportCard = document.getElementById('support-resources-card');
+      if (avgIntensity >= 7 || state.body.tension >= 8 || state.primaryPattern === 'lowMood') {
+        supportCard.classList.remove('hidden');
+      } else {
+        supportCard.classList.add('hidden');
+      }
+
+      // Add to timeline
+      state.timeline.unshift({
+        date: 'Today · Just now',
+        pattern: pat.label,
+        tone: avgIntensity >= 7 ? 'sand' : 'sage'
+      });
+      renderTimeline();
+      goToStage(4);
+    }
+
+    function resetCheckIn() {
+      state.entryText = '';
+      state.selectedCues = [];
+      state.answers = {};
+      document.getElementById('entry-textarea').value = '';
+      document.querySelectorAll('.mood-cue').forEach(el => {
+        el.classList.add('text-on-surface-muted');
+        el.classList.remove('text-primary', 'font-medium');
+      });
+      recomputePattern();
+      goToStage(1);
+    }
+
+    function toggleDrawer(open) {
+      const drawer = document.getElementById('options-drawer');
+      const backdrop = document.getElementById('drawer-backdrop');
+      if (open) {
+        renderTimeline();
+        recomputePattern();
+        backdrop.classList.remove('hidden');
+        drawer.classList.remove('translate-x-full');
+      } else {
+        backdrop.classList.add('hidden');
+        drawer.classList.add('translate-x-full');
+      }
+    }
+
+    function toggleMarginalia(open) {
+      const panel = document.getElementById('marginalia-panel');
+      if (open) {
+        recomputePattern();
+        panel.classList.remove('translate-x-full');
+      } else {
+        panel.classList.add('translate-x-full');
+      }
+    }
+
+    function setDepth(mode) {
+      state.depth = mode;
+      document.getElementById('header-depth-pill').textContent = mode === 'deep' ? 'Deep Inquiry' : 'Gentle 3-Min';
+      const gBtn = document.getElementById('depth-btn-gentle');
+      const dBtn = document.getElementById('depth-btn-deep');
+      if (mode === 'gentle') {
+        gBtn.classList.add('border-primary', 'bg-primary-soft', 'text-on-primary-soft');
+        gBtn.classList.remove('border-outline', 'bg-surface', 'text-on-surface');
+        dBtn.classList.remove('border-primary', 'bg-primary-soft', 'text-on-primary-soft');
+        dBtn.classList.add('border-outline', 'bg-surface', 'text-on-surface');
+      } else {
+        dBtn.classList.add('border-primary', 'bg-primary-soft', 'text-on-primary-soft');
+        dBtn.classList.remove('border-outline', 'bg-surface', 'text-on-surface');
+        gBtn.classList.remove('border-primary', 'bg-primary-soft', 'text-on-primary-soft');
+        gBtn.classList.add('border-outline', 'bg-surface', 'text-on-surface');
+      }
+      if (state.stage === 2) renderAdaptiveQuestions();
+    }
+
+    function openStandaloneTask(tab) {
+      toggleDrawer(false);
+      renderStage3Tasks();
+      goToStage(3);
+      switchTaskTab(tab);
+    }
+
+    function renderTimeline() {
+      document.getElementById('mood-timeline-list').innerHTML = state.timeline.slice(0, 5).map(item => `
+        <li class="flex items-center justify-between gap-2 rounded-DEFAULT border border-outline bg-surface px-3 py-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2 h-2 rounded-full ${item.tone === 'sage' ? 'bg-primary' : 'bg-secondary'} shrink-0"></span>
+            <span class="font-body text-body-md text-on-surface">${item.pattern}</span>
+          </div>
+          <span class="font-mono text-mono-sm text-on-surface-muted shrink-0">${item.date}</span>
+        </li>
+      `).join('');
+    }
+
+    function openExportModal() {
+      document.getElementById('export-modal').classList.remove('hidden');
+      setExportFormat('summary');
+    }
+
+    function closeExportModal() {
+      document.getElementById('export-modal').classList.add('hidden');
+      document.getElementById('copy-status').textContent = '';
+    }
+
+    function setExportFormat(fmt) {
+      state.exportFormat = fmt;
+      const pat = PATTERNS[state.primaryPattern];
+      const box = document.getElementById('export-preview-text');
+      if (fmt === 'json') {
+        box.value = JSON.stringify({
+          timestamp: new Date().toISOString(),
+          depth: state.depth,
+          primaryPattern: pat.label,
+          confidence: state.confidence,
+          scores: state.scores,
+          selectedDomains: state.selectedDomains,
+          body: state.body
+        }, null, 2);
+      } else {
+        box.value = `PSYCHE · PATTERN REFLECTION SUMMARY\nPattern: ${pat.label}\nMatch Confidence: ${state.confidence}%\nContext Domains: ${state.selectedDomains.join(', ')}\n\nNext Steps:\n- ${pat.nextSteps.map(s => s.tag + ': ' + s.text).join('\n- ')}`;
+      }
+    }
+
+    function copyExportText() {
+      const box = document.getElementById('export-preview-text');
+      box.select();
+      try {
+        navigator.clipboard.writeText(box.value);
+        document.getElementById('copy-status').textContent = 'Copied to clipboard';
+      } catch (e) {
+        document.getElementById('copy-status').textContent = 'Select & copy above';
+      }
+    }
+
+    function applyStarter(text) {
+      const ta = document.getElementById('entry-textarea');
+      ta.value = text;
+      handleEntryInput();
+      ta.focus();
+    }
+
+    function saveIntention() {
+      const inp = document.getElementById('closing-intention-input');
+      const val = inp.value.trim();
+      if (!val) return;
+      state.timeline.unshift({
+        date: 'Intention · Today',
+        pattern: val,
+        tone: 'sage'
+      });
+      renderTimeline();
+      document.getElementById('intention-saved-msg').classList.remove('hidden');
+      inp.value = '';
+    }
+
+    function clearSessionData() {
+      try { localStorage.removeItem('psyche_user'); } catch (e) {}
+      resetCheckIn();
+      toggleDrawer(false);
+    }
+
+    // Initial computation — open Stage 4 directly with realistic multi-stage synthesis
+    state.entryText = 'My mind feels crowded with deadlines and I keep waking up tired.';
+    state.selectedCues = ['overwhelmed', 'mentally fatigued'];
+    state.answers = {
+      q_b1: { domain: 'burnout', freq: 'Often', intensity: 7, note: '' },
+      q_b2: { domain: 'burnout', freq: 'Often', intensity: 6, note: '' },
+      q_s1: { domain: 'sleepDebt', freq: 'Often', intensity: 7, note: '' }
+    };
+    state.body = { sleep: 4, tension: 7, clarity: 5 };
+    document.getElementById('entry-textarea').value = state.entryText;
+    unlockStage4();
+  </script>
+
+
+</body></html>

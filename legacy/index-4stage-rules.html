@@ -1,0 +1,2202 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QuadraMinds · Quiet Check-In</title>
+    <meta
+      name="description"
+      content="A calm, 4-stage mental wellness check-in combining psychometric inquiry and calibrated pattern synthesis."
+    />
+
+    <!-- Editorial Typography: Newsreader (serif), Inter (sans), JetBrains Mono (metrics) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      /* Design tokens: flat surfaces, 1px hairline borders */
+      :root {
+        --bg-canvas: #f4f6f3;
+        --bg-card: #fafbf9;
+        --bg-subtle: #edf1ec;
+        --border: #dce2da;
+        --border-strong: #bfc9bc;
+        --text: #1e2621;
+        --text-muted: #627067;
+        --primary: #4a6b5d;
+        --primary-soft: #e4ece8;
+        --charcoal: #2c3e35;
+        --secondary: #b58363;
+        --secondary-soft: #f5ece6;
+        --error: #933a3a;
+        --error-soft: #f7eae9;
+
+        --font-serif: "Newsreader", Georgia, serif;
+        --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+        --font-mono: "JetBrains Mono", ui-monospace, monospace;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background-color: var(--bg-canvas);
+        color: var(--text);
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+        line-height: 1.55;
+      }
+
+      ::selection {
+        background: var(--primary-soft);
+        color: var(--text);
+      }
+
+      /* Shell Layout: Quiet centered column (max-width 660px) */
+      .app-shell {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 660px;
+        margin: 0 auto;
+        padding-left: 20px;
+        padding-right: 20px;
+      }
+
+      /* Typography Helpers */
+      .font-serif {
+        font-family: var(--font-serif);
+      }
+      .font-mono {
+        font-family: var(--font-mono);
+      }
+      .text-muted {
+        color: var(--text-muted);
+      }
+      .text-primary {
+        color: var(--primary);
+      }
+      .text-secondary {
+        color: var(--secondary);
+      }
+      .tabular {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .headline-lg {
+        font-family: var(--font-serif);
+        font-size: clamp(26px, 4vw, 35px);
+        line-height: 1.26;
+        letter-spacing: -0.015em;
+        font-weight: 400;
+        margin: 0;
+      }
+
+      .headline-md {
+        font-family: var(--font-serif);
+        font-size: 22px;
+        line-height: 1.36;
+        letter-spacing: -0.01em;
+        font-weight: 400;
+        margin: 0;
+      }
+
+      .mono-sm {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        line-height: 1.5;
+        letter-spacing: 0.02em;
+      }
+
+      /* Header & Footer */
+      .site-header {
+        border-bottom: 1px solid var(--border);
+        background: var(--bg-canvas);
+      }
+      .header-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-top: 16px;
+        padding-bottom: 16px;
+      }
+      .brand-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        background: none;
+        border: none;
+        padding: 4px 2px;
+        cursor: pointer;
+        color: var(--text);
+        font-family: var(--font-sans);
+        font-size: 13px;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .site-footer {
+        border-top: 1px solid var(--border);
+        padding: 16px 0;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      /* Main Workspace */
+      .main-workspace {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding-top: 44px;
+        padding-bottom: 52px;
+      }
+
+      .stage-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+      }
+
+      /* Buttons & Pills */
+      button {
+        font-family: inherit;
+        cursor: pointer;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      textarea:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+      }
+
+      .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border: none;
+        border-radius: 9999px;
+        background: var(--charcoal);
+        color: var(--bg-card);
+        padding: 12px 24px;
+        font-size: 14px;
+        font-weight: 500;
+        min-height: 44px;
+        transition: background-color 180ms ease;
+      }
+      .btn-primary:hover:not(:disabled) {
+        background: var(--primary);
+      }
+      .btn-primary:disabled {
+        opacity: 0.65;
+        cursor: wait;
+      }
+
+      .btn-outline {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border: 1px solid var(--border);
+        border-radius: 9999px;
+        background: var(--bg-card);
+        color: var(--text);
+        padding: 8px 14px;
+        font-size: 13px;
+        font-weight: 500;
+        min-height: 38px;
+        transition: border-color 180ms ease, background-color 180ms ease;
+      }
+      .btn-outline:hover {
+        border-color: var(--border-strong);
+        background: var(--bg-subtle);
+      }
+
+      .btn-ghost {
+        background: none;
+        border: none;
+        padding: 6px 4px;
+        font-size: 13px;
+        color: var(--text-muted);
+        transition: color 180ms ease;
+      }
+      .btn-ghost:hover {
+        color: var(--text);
+      }
+
+      .pill-btn {
+        border: 1px solid var(--border);
+        border-radius: 9999px;
+        background: var(--bg-card);
+        color: var(--text-muted);
+        padding: 7px 14px;
+        font-size: 13px;
+        min-height: 38px;
+        transition: all 180ms ease;
+      }
+      .pill-btn:hover {
+        border-color: var(--border-strong);
+        color: var(--text);
+      }
+      .pill-btn.active {
+        border-color: var(--primary);
+        background: var(--primary);
+        color: #ffffff;
+      }
+
+      /* Hairline Inputs & Cards */
+      .entry-textarea {
+        width: 100%;
+        resize: none;
+        background: transparent;
+        border: 0;
+        border-bottom: 1px solid var(--border);
+        padding: 8px 0 12px 0;
+        font-family: var(--font-sans);
+        font-size: 16px;
+        line-height: 1.6;
+        color: var(--text);
+        transition: border-color 180ms ease;
+      }
+      .entry-textarea:focus {
+        outline: none;
+        border-bottom-color: var(--primary);
+      }
+      .entry-textarea::placeholder {
+        color: var(--text-muted);
+      }
+
+      .card {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 24px;
+      }
+
+      .card-sm {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 14px 16px;
+      }
+
+      .text-input {
+        width: 100%;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--bg-card);
+        padding: 10px 14px;
+        font-family: var(--font-sans);
+        font-size: 14px;
+        color: var(--text);
+      }
+      .text-input:focus {
+        outline: none;
+        border-color: var(--primary);
+      }
+
+      /* Custom Calm Range Slider */
+      input[type="range"].qm-slider {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 2px;
+        background: var(--border);
+        border-radius: 9999px;
+        outline: none;
+      }
+      input[type="range"].qm-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 16px;
+        height: 16px;
+        border-radius: 9999px;
+        background: var(--primary);
+        border: 2px solid var(--bg-card);
+        cursor: pointer;
+        transition: transform 180ms ease, background-color 180ms ease;
+      }
+      input[type="range"].qm-slider::-webkit-slider-thumb:hover {
+        transform: scale(1.15);
+        background: var(--charcoal);
+      }
+      input[type="range"].qm-slider::-moz-range-thumb {
+        width: 16px;
+        height: 16px;
+        border-radius: 9999px;
+        background: var(--primary);
+        border: 2px solid var(--bg-card);
+        cursor: pointer;
+      }
+
+      /* Mood Cue Row */
+      .cue-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      .cue-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: none;
+        border: none;
+        padding: 6px 2px;
+        font-size: 14px;
+        color: var(--text-muted);
+        transition: color 180ms ease;
+      }
+      .cue-btn:hover {
+        color: var(--text);
+      }
+      .cue-btn.active {
+        color: var(--primary);
+        font-weight: 500;
+      }
+
+      /* Stage 2 Question List */
+      .question-item {
+        padding: 22px 0;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .question-item:first-child {
+        padding-top: 4px;
+      }
+
+      /* Stage 3 Tabs & Grids */
+      .tablist {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        border-bottom: 1px solid var(--border);
+        gap: 8px;
+      }
+      .tab-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background: none;
+        border: none;
+        border-bottom: 2px solid transparent;
+        padding: 10px 6px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--text-muted);
+        transition: color 180ms ease, border-color 180ms ease;
+      }
+      .tab-btn.active {
+        color: var(--text);
+        border-bottom-color: var(--primary);
+      }
+      .domain-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .domain-card {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--bg-card);
+        padding: 14px 16px;
+        text-align: left;
+        transition: border-color 180ms ease, background-color 180ms ease;
+      }
+      .domain-card:hover {
+        border-color: var(--border-strong);
+      }
+      .domain-card.active {
+        border-color: var(--primary);
+        background: var(--primary-soft);
+      }
+
+      .reframe-card {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--bg-card);
+        padding: 14px 16px;
+        text-align: left;
+        font-size: 14px;
+        color: var(--text-muted);
+        transition: all 180ms ease;
+      }
+      .reframe-card.active {
+        border-color: var(--primary);
+        background: var(--primary-soft);
+        color: var(--text);
+      }
+
+      /* 30s 4-4-6 Breathing Circle */
+      .breathing-ring {
+        transition: transform 950ms ease-in-out;
+        transform-box: fill-box;
+        transform-origin: center;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .breathing-ring {
+          transition: none;
+        }
+      }
+
+      /* Right-edge Marginalia Tab & Slide-Over Drawer */
+      .marginalia-tab {
+        position: fixed;
+        right: 0;
+        top: 50%;
+        z-index: 30;
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-right: 0;
+        border-radius: 8px 0 0 8px;
+        padding: 14px 9px;
+        color: var(--text-muted);
+        writing-mode: vertical-rl;
+        transform: translateY(-50%) rotate(180deg);
+        transition: color 180ms ease, border-color 180ms ease;
+      }
+      .marginalia-tab:hover {
+        color: var(--text);
+        border-color: var(--border-strong);
+      }
+
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        background: rgba(30, 38, 33, 0.18);
+      }
+      .drawer {
+        position: fixed;
+        top: 0;
+        right: 0;
+        z-index: 50;
+        height: 100vh;
+        width: 100%;
+        max-width: 420px;
+        background: var(--bg-card);
+        border-left: 1px solid var(--border);
+        padding: 26px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+        transform: translateX(100%);
+        transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .drawer.open {
+        transform: translateX(0);
+      }
+
+      /* Modal Dialog */
+      .modal-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        background: rgba(30, 38, 33, 0.25);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .modal-card {
+        width: 100%;
+        max-width: 520px;
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      /* Progress Bars in Clinical Logic Inspector */
+      .bar-track {
+        width: 100%;
+        height: 6px;
+        border-radius: 9999px;
+        background: var(--bg-subtle);
+        overflow: hidden;
+      }
+      .bar-fill {
+        height: 100%;
+        border-radius: 9999px;
+        background: var(--primary);
+        transition: width 240ms ease;
+      }
+
+      /* Escalation & Support Callouts */
+      .escalation-box {
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: var(--secondary-soft);
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .escalation-box.crisis {
+        border-color: var(--error);
+        background: var(--error-soft);
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      @media (max-width: 600px) {
+        .tablist {
+          display: flex;
+          overflow-x: auto;
+        }
+        .tab-btn {
+          white-space: nowrap;
+          padding: 10px 12px;
+        }
+        .domain-grid {
+          grid-template-columns: 1fr;
+        }
+        .marginalia-tab {
+          display: none;
+        }
+      }
+
+      /* Stage 2 / 3 additions */
+      .panel {
+        padding-top: 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .progress-line {
+        height: 2px;
+        background: var(--border);
+        border-radius: 9999px;
+      }
+      .progress-line > span {
+        display: block;
+        height: 2px;
+        background: var(--primary);
+        border-radius: 9999px;
+        transition: width 240ms ease;
+      }
+      .scale-block {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .scale-item {
+        padding: 14px 0;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .tab-btn.done span::after {
+        content: " \2713";
+        color: var(--primary);
+        font-size: 11px;
+      }
+      details.why summary {
+        cursor: pointer;
+        list-style: none;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+      details.why summary::-webkit-details-marker {
+        display: none;
+      }
+      details.why p {
+        margin: 6px 0 0;
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+      .src {
+        display: block;
+        margin-top: 6px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        line-height: 1.5;
+        color: var(--text-muted);
+      }
+      .notice {
+        background: var(--secondary-soft);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 14px;
+      }
+      #toast {
+        position: fixed;
+        left: 50%;
+        bottom: 24px;
+        transform: translateX(-50%);
+        background: var(--charcoal);
+        color: #fff;
+        padding: 10px 16px;
+        border-radius: 10px;
+        z-index: 60;
+        max-width: 90vw;
+      }
+      .helpline-row {
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="site-header">
+        <div class="container header-inner">
+          <button type="button" id="brand-home-btn" class="brand-btn" title="Return to Stage 1">
+            <!-- Delicate 1.25px fine-line SVG: Greek Psi (Ψ) inside a 4-arc circle -->
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" style="color: var(--primary)" aria-hidden="true">
+              <!-- 4 quadrant arcs forming an open reflective circle -->
+              <path d="M12 2.5a9.5 9.5 0 0 1 7.2 3.3" />
+              <path d="M21.5 12a9.5 9.5 0 0 1-3.3 7.2" />
+              <path d="M12 21.5a9.5 9.5 0 0 1-7.2-3.3" />
+              <path d="M2.5 12a9.5 9.5 0 0 1 3.3-7.2" />
+              <!-- Central Psi (Ψ) -->
+              <path d="M12 6.5v11" />
+              <path d="M8.5 9.5c0 2.4 1.5 4 3.5 4s3.5-1.6 3.5-4" />
+            </svg>
+            <span>QuadraMinds · quiet check-in</span>
+          </button>
+
+          <div class="header-actions">
+            <span id="header-depth-label" class="mono-sm text-muted">Gentle · 4 to 7 questions</span>
+            <button type="button" id="header-auth-btn" class="btn-ghost" style="font-size: 13px">
+              Guest
+            </button>
+            <button type="button" id="open-drawer-btn" class="btn-outline" aria-label="Open Options and Tools">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" aria-hidden="true">
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+              <span>Options &amp; Tools</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Collapsed Right-Edge Evidence Tab (Stage 2+) -->
+      <button type="button" id="marginalia-tab" class="marginalia-tab mono-sm hidden" aria-label="Open Clinical Logic Inspector">
+        Ψ Pattern evidence: <span id="marginalia-pct">–</span>
+      </button>
+      <main class="container main-workspace">
+        <aside id="safety-banner" class="escalation-box crisis hidden" role="alert"></aside>
+
+        <!-- STAGE 1: Quiet Open Reflection -->
+        <section id="stage-1" class="stage-stack">
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <span id="stage1-step-label" class="mono-sm text-muted">Step 1 of 4 · Quiet Entry</span>
+            <h1 class="headline-lg">Take a breath. How are things feeling in your mind right now?</h1>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 16px">
+            <label for="entry-textarea" class="hidden">Describe how things feel</label>
+            <textarea
+              id="entry-textarea"
+              rows="4"
+              class="entry-textarea"
+              placeholder="Write as much or as little as feels comfortable: a sentence, a few scattered thoughts, or what has been weighing on you today..."
+            ></textarea>
+
+            <!-- 5 Understated Mood Cues -->
+            <div id="mood-cue-row" class="cue-row" role="group" aria-label="Mood cues"></div>
+
+            <!-- Gentle Starters -->
+            <div id="starter-row" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 4px">
+              <span class="mono-sm text-muted">Starters:</span>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding-top: 8px">
+            <button type="button" id="stage1-advance-btn" class="btn-primary">
+              <span>Continue →</span>
+            </button>
+            <span class="mono-sm text-muted" style="display: inline-flex; align-items: center; gap: 8px">
+              <!-- Delicate 1.25px Sine Wave Rhythm SVG -->
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" style="color: var(--primary)" aria-hidden="true">
+                <path d="M2 12c2.5-4 5-4 7.5 0s5 4 7.5 0 3.5-2.5 5 0" />
+              </svg>
+              <span>No rushed labels · 4 short stages</span>
+            </span>
+          </div>
+        </section>
+
+        <!-- STAGE 2: Adaptive follow-up questions, one at a time -->
+        <section id="stage-2" class="stage-stack hidden">
+          <div style="display: flex; align-items: flex-start; gap: 12px; padding-bottom: 20px; border-bottom: 1px solid var(--border)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" style="color: var(--primary); flex-shrink: 0; margin-top: 2px" aria-hidden="true">
+              <rect x="7" y="15" width="10" height="4" rx="2" />
+              <rect x="8.5" y="10" width="7" height="3.5" rx="1.75" />
+              <rect x="10" y="5.5" width="4" height="3" rx="1.5" />
+            </svg>
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <p style="margin: 0; font-size: 14px; color: var(--text-muted)">
+                Each question checks one specific thing, or helps tell two similar patterns apart. The next one depends on how you answered the last
+                <span class="mono-sm" style="color: var(--text)">(Step 2 of 4)</span>.
+              </p>
+              <span id="stage2-focus-label" class="mono-sm text-primary"></span>
+              <span id="stage2-prior-note" class="mono-sm text-muted"></span>
+            </div>
+          </div>
+
+          <div class="progress-line" aria-hidden="true"><span id="stage2-progress-bar" style="width: 0%"></span></div>
+          <div id="stage2-question-wrap"></div>
+
+          <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 12px">
+            <button type="button" id="stage2-back-btn" class="btn-ghost" style="font-size: 14px">← Back</button>
+            <button type="button" id="stage2-advance-btn" class="btn-primary" disabled>
+              <span>Next question →</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- STAGE 3: Verification tasks -->
+        <section id="stage-3" class="stage-stack hidden">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <span class="mono-sm text-muted">Step 3 of 4 · Verification</span>
+            <h2 class="headline-lg" style="font-size: 28px">A few short checks before the summary.</h2>
+          </div>
+
+          <div>
+            <div role="tablist" aria-label="Verification tasks" class="tablist">
+              <button type="button" role="tab" id="tab-btn-scales" class="tab-btn active" aria-selected="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="5" y="3.5" width="14" height="17" rx="2" />
+                  <path d="M9 8.5h6M9 12h6M9 15.5h3.5" />
+                </svg>
+                <span>01 · Scales</span>
+              </button>
+              <button type="button" role="tab" id="tab-btn-impact" class="tab-btn" aria-selected="false">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3.2 2" />
+                </svg>
+                <span>02 · Time &amp; Impact</span>
+              </button>
+              <button type="button" role="tab" id="tab-btn-context" class="tab-btn" aria-selected="false">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+                </svg>
+                <span>03 · Context</span>
+              </button>
+              <button type="button" role="tab" id="tab-btn-lens" class="tab-btn" aria-selected="false">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3l8 15H4L12 3z" />
+                  <path d="M12 3v15" />
+                </svg>
+                <span>04 · Thought Lens</span>
+              </button>
+              <button type="button" role="tab" id="tab-btn-breath" class="tab-btn" aria-selected="false">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="3" />
+                  <circle cx="12" cy="12" r="6.5" />
+                  <circle cx="12" cy="12" r="10" />
+                </svg>
+                <span>05 · Body &amp; Breath</span>
+              </button>
+            </div>
+
+            <!-- 01 Scales -->
+            <div id="panel-scales" class="panel">
+              <p style="margin: 0; font-size: 14px; color: var(--text-muted)">
+                These are standard questionnaires, worded exactly as published. Your follow-up answers picked which ones you see. Totals are worked out in code and shown in the summary.
+              </p>
+              <div id="scales-container" style="display: flex; flex-direction: column; gap: 22px"></div>
+              <div style="display: flex; justify-content: flex-end">
+                <button type="button" id="to-impact-btn" class="btn-ghost text-primary">Next: 02 · Time &amp; Impact →</button>
+              </div>
+            </div>
+
+            <!-- 02 Time & impact -->
+            <div id="panel-impact" class="panel hidden">
+              <div style="display: flex; flex-direction: column; gap: 10px">
+                <span style="font-size: 14px; font-weight: 500">How long have these feelings been around?</span>
+                <div id="impact-duration" style="display: flex; flex-wrap: wrap; gap: 8px"></div>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 10px">
+                <span id="impact-fn-text" style="font-size: 14px; font-weight: 500"></span>
+                <div id="impact-fn" style="display: flex; flex-wrap: wrap; gap: 8px"></div>
+                <span id="impact-fn-src" class="mono-sm text-muted"></span>
+              </div>
+              <div style="display: flex; justify-content: flex-end">
+                <button type="button" id="to-context-btn" class="btn-ghost text-primary">Next: 03 · Context →</button>
+              </div>
+            </div>
+
+            <!-- 03 Context -->
+            <div id="panel-context" class="panel hidden">
+              <p style="margin: 0; font-size: 14px; color: var(--text-muted)">
+                Pick the areas carrying the most weight this week. This is shown back to you in the summary and does not change any score.
+              </p>
+              <div id="context-domain-grid" class="domain-grid"></div>
+              <div style="display: flex; justify-content: flex-end">
+                <button type="button" id="to-lens-btn" class="btn-ghost text-primary">Next: 04 · Thought Lens →</button>
+              </div>
+            </div>
+
+            <!-- 04 Thought lens -->
+            <div id="panel-lens" class="panel hidden" style="gap: 20px">
+              <div class="card" style="padding: 20px">
+                <span class="mono-sm text-secondary">An example of this kind of thought</span>
+                <p id="lens-automatic-thought" class="headline-md" style="font-style: italic; margin-top: 6px"></p>
+              </div>
+
+              <div style="display: flex; flex-direction: column; gap: 10px">
+                <span style="font-size: 13px; font-weight: 500">What thought has been showing up for you?</span>
+                <textarea id="thought-input" rows="2" class="text-input" placeholder="In your own words (optional)" aria-label="Your own thought"></textarea>
+                <ul id="thought-prompts" style="margin: 0; padding-left: 18px; font-size: 13px; color: var(--text-muted); display: flex; flex-direction: column; gap: 4px"></ul>
+                <span id="lens-source" class="mono-sm text-muted"></span>
+              </div>
+
+              <div style="display: flex; flex-direction: column; gap: 10px">
+                <span style="font-size: 13px; font-weight: 500">Examples of a more balanced thought. Pick one or write your own:</span>
+                <div id="reframe-list" style="display: flex; flex-direction: column; gap: 8px"></div>
+                <textarea id="custom-reframe-input" rows="2" class="text-input" placeholder="Or write your own balanced thought..." aria-label="Write your own balanced thought"></textarea>
+              </div>
+
+              <div style="display: flex; justify-content: flex-end">
+                <button type="button" id="to-breath-btn" class="btn-ghost text-primary">Next: 05 · Body &amp; Breath →</button>
+              </div>
+            </div>
+
+            <!-- 05 Body & breath -->
+            <div id="panel-breath" class="panel hidden" style="gap: 26px">
+              <div style="display: flex; flex-direction: column; gap: 20px">
+                <div>
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 8px">
+                    <label for="slider-sleep" style="font-size: 14px; font-weight: 500">Sleep Restfulness</label>
+                    <span id="val-sleep" class="mono-sm text-muted tabular">5 / 10</span>
+                  </div>
+                  <input id="slider-sleep" type="range" min="1" max="10" value="5" class="qm-slider" />
+                </div>
+                <div>
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 8px">
+                    <label for="slider-tension" style="font-size: 14px; font-weight: 500">Physical Tension</label>
+                    <span id="val-tension" class="mono-sm text-muted tabular">6 / 10</span>
+                  </div>
+                  <input id="slider-tension" type="range" min="1" max="10" value="6" class="qm-slider" />
+                </div>
+                <div>
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 8px">
+                    <label for="slider-clarity" style="font-size: 14px; font-weight: 500">Mental Clarity</label>
+                    <span id="val-clarity" class="mono-sm text-muted tabular">5 / 10</span>
+                  </div>
+                  <input id="slider-clarity" type="range" min="1" max="10" value="5" class="qm-slider" />
+                </div>
+                <span class="mono-sm text-muted">These three are only used to double-check the scales. They never set a score.</span>
+              </div>
+
+              <div class="card" style="display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center">
+                <div style="position: relative; width: 144px; height: 144px; display: flex; align-items: center; justify-content: center">
+                  <svg width="144" height="144" viewBox="0 0 140 140" aria-hidden="true">
+                    <circle cx="70" cy="70" r="62" fill="none" stroke="#DCE2DA" stroke-width="1.25" />
+                    <circle id="breath-outer" cx="70" cy="70" r="46" fill="#E4ECE8" stroke="#4A6B5D" stroke-width="1.25" class="breathing-ring" style="transform: scale(0.75)" />
+                    <circle id="breath-inner" cx="70" cy="70" r="22" fill="none" stroke="#4A6B5D" stroke-width="1.25" class="breathing-ring" style="transform: scale(0.8)" />
+                  </svg>
+                  <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none">
+                    <span id="breath-phase" style="font-size: 13px; font-weight: 500">Ready</span>
+                    <span id="breath-timer" class="mono-sm text-muted tabular">30s</span>
+                  </div>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 2px">
+                  <span style="font-size: 14px; font-weight: 500">30-second paced breathing</span>
+                  <span class="mono-sm text-muted">In 4s · Hold 4s · Out 6s</span>
+                  <span id="breath-source" class="mono-sm text-muted" style="max-width: 420px"></span>
+                </div>
+                <button type="button" id="breath-toggle-btn" class="pill-btn" style="border-color: var(--primary); background: var(--primary-soft); color: var(--text)">
+                  Start 30s Breathing
+                </button>
+              </div>
+
+              <div class="card-sm" style="display: flex; flex-direction: column; gap: 10px">
+                <button type="button" id="sensory-toggle-btn" style="background: none; border: none; padding: 4px 0; display: flex; align-items: center; justify-content: space-between; width: 100%; text-align: left">
+                  <span style="font-size: 14px; font-weight: 500; color: var(--text)">5-4-3-2-1 grounding</span>
+                  <span id="sensory-toggle-label" class="mono-sm text-primary">Toggle checklist</span>
+                </button>
+                <div id="sensory-list" class="hidden" style="display: flex; flex-direction: column; gap: 8px; padding-top: 4px"></div>
+                <span class="mono-sm text-muted">A common grounding exercise. It is not taken from the reference books used elsewhere in this app.</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid var(--border)">
+            <button type="button" id="stage3-back-btn" class="btn-ghost" style="font-size: 14px">← Back to questions</button>
+            <span id="stage3-hint" class="mono-sm text-muted" style="flex: 1; text-align: right"></span>
+            <button type="button" id="stage3-unlock-btn" class="btn-primary" disabled>
+              <span>View Summary →</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- STAGE 4: Wellness synthesis -->
+        <section id="stage-4" class="stage-stack hidden">
+          <article class="card" style="display: flex; flex-direction: column; gap: 26px; padding: 28px">
+            <header style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--border)">
+              <div style="display: flex; flex-direction: column; gap: 6px">
+                <span id="stage4-date" class="mono-sm text-muted"></span>
+                <h1 class="headline-lg" style="font-size: 28px">Your check-in summary</h1>
+                <p id="stage4-confidence" class="mono-sm text-primary" style="margin: 0"></p>
+              </div>
+              <button type="button" id="stage4-export-btn" class="btn-outline">
+                <span>Export Summary</span>
+              </button>
+            </header>
+
+            <aside id="escalation-box" class="escalation-box hidden"></aside>
+
+            <div id="report-body" style="display: flex; flex-direction: column; gap: 26px"></div>
+
+            <div style="padding-top: 20px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px">
+              <label for="closing-intention-input" style="font-size: 14px; font-weight: 500">Closing note (optional)</label>
+              <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                <input
+                  id="closing-intention-input"
+                  type="text"
+                  class="text-input"
+                  style="flex: 1; min-width: 220px"
+                  placeholder="One small thing for tonight..."
+                />
+                <button type="button" id="save-intention-btn" class="btn-outline">Save</button>
+              </div>
+              <span id="intention-saved-msg" class="mono-sm text-primary hidden">Saved with this check-in.</span>
+            </div>
+
+            <div style="padding-top: 10px; display: flex; flex-direction: column; gap: 10px">
+              <button type="button" id="toggle-support-btn" class="btn-ghost mono-sm" style="text-align: left; padding-left: 0">
+                Need someone to talk to? View helplines
+              </button>
+              <aside id="support-box" class="escalation-box hidden"></aside>
+            </div>
+          </article>
+
+          <div style="display: flex; align-items: center; justify-content: space-between">
+            <button type="button" id="stage4-reset-btn" class="btn-ghost" style="font-size: 14px">↺ Start a fresh check-in</button>
+            <button type="button" id="stage4-history-btn" class="btn-ghost text-primary" style="font-size: 14px">View past check-ins →</button>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- Quiet Footer -->
+      <footer class="container site-footer">
+        <span class="mono-sm text-muted">quadraminds · self-reflection, not a diagnosis</span>
+        <button type="button" id="footer-privacy-btn" class="btn-ghost" style="font-size: 12px">
+          Privacy
+        </button>
+      </footer>
+    </div>
+    <div id="drawer-backdrop" class="backdrop hidden" aria-hidden="true"></div>
+    <aside id="options-drawer" class="drawer" aria-label="Options and Tools" aria-hidden="true">
+      <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid var(--border)">
+        <span style="font-size: 16px; font-weight: 600">Options &amp; Tools</span>
+        <button type="button" id="close-drawer-btn" class="btn-outline" style="width: 38px; height: 38px; padding: 0" aria-label="Close drawer">
+          ✕
+        </button>
+      </div>
+
+      <!-- 01 · Question depth (applies to the next entry) -->
+      <section style="display: flex; flex-direction: column; gap: 10px">
+        <span class="mono-sm text-muted">01 · Question depth (applies to the next entry)</span>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px">
+          <button type="button" id="depth-gentle-btn" class="domain-card active" style="padding: 12px">
+            <span style="display: block; font-size: 13px; font-weight: 600">Gentle</span>
+            <span class="text-muted" style="font-size: 12px">4 to 7 questions</span>
+          </button>
+          <button type="button" id="depth-deep-btn" class="domain-card" style="padding: 12px">
+            <span style="display: block; font-size: 13px; font-weight: 600">Deep</span>
+            <span class="text-muted" style="font-size: 12px">6 to 10 questions</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 02 · Grounding tools -->
+      <section style="display: flex; flex-direction: column; gap: 10px; padding-top: 16px; border-top: 1px solid var(--border)">
+        <span class="mono-sm text-muted">02 · Grounding tools</span>
+        <button type="button" class="btn-outline" style="justify-content: space-between; border-radius: 10px; padding: 10px 14px" data-open-tool="breath">
+          <span>Paced breathing (30s)</span>
+          <span class="mono-sm text-muted">Open →</span>
+        </button>
+        <button type="button" class="btn-outline" style="justify-content: space-between; border-radius: 10px; padding: 10px 14px" data-open-tool="lens">
+          <span>Thought lens</span>
+          <span class="mono-sm text-muted">Open →</span>
+        </button>
+        <button type="button" class="btn-outline" style="justify-content: space-between; border-radius: 10px; padding: 10px 14px" data-open-tool="context">
+          <span>Life context</span>
+          <span class="mono-sm text-muted">Open →</span>
+        </button>
+      </section>
+
+      <!-- 03 · Past check-ins -->
+      <section style="display: flex; flex-direction: column; gap: 10px; padding-top: 16px; border-top: 1px solid var(--border)">
+        <span class="mono-sm text-muted">03 · Past check-ins</span>
+        <ul id="history-list" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px"></ul>
+      </section>
+
+      <!-- 04 · How the pattern is building -->
+      <section style="display: flex; flex-direction: column; gap: 12px; padding-top: 16px; border-top: 1px solid var(--border)">
+        <div style="display: flex; align-items: center; justify-content: space-between">
+          <span class="mono-sm text-muted">04 · How the pattern is building</span>
+          <button type="button" id="inspector-export-btn" class="btn-ghost text-primary" style="font-size: 12px">
+            Export JSON
+          </button>
+        </div>
+        <div class="card-sm" style="display: flex; flex-direction: column; gap: 10px; background: var(--bg-canvas)">
+          <div style="display: flex; justify-content: space-between">
+            <span id="inspector-stage" class="mono-sm text-muted">Stage 1</span>
+            <span id="inspector-ready" class="mono-sm text-primary">not started</span>
+          </div>
+          <div id="inspector-bars" style="display: flex; flex-direction: column; gap: 10px"></div>
+          <span id="inspector-blend-note" class="mono-sm text-muted" style="padding-top: 4px; border-top: 1px solid var(--border)">
+            Nothing to show yet.
+          </span>
+        </div>
+        <div style="display: flex; justify-content: space-between">
+          <button type="button" id="clear-history-btn" class="btn-ghost mono-sm" style="color: var(--error)">
+            Delete all saved check-ins
+          </button>
+        </div>
+      </section>
+    </aside>
+    <div id="export-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="export-title">
+      <div class="modal-card">
+        <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid var(--border)">
+          <h3 id="export-title" class="headline-md">Summary &amp; JSON</h3>
+          <button type="button" id="close-export-btn" class="btn-outline" style="width: 36px; height: 36px; padding: 0" aria-label="Close modal">
+            ✕
+          </button>
+        </div>
+        <textarea id="export-textarea" rows="10" readonly class="text-input mono-sm" style="background: var(--bg-canvas)"></textarea>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px">
+          <span id="export-status" class="mono-sm text-primary"></span>
+          <div style="display: flex; gap: 8px">
+            <button type="button" id="export-fmt-summary" class="pill-btn active">Summary</button>
+            <button type="button" id="export-fmt-json" class="pill-btn">JSON</button>
+            <button type="button" id="export-download-btn" class="btn-outline">Download</button>
+            <button type="button" id="export-copy-btn" class="btn-primary" style="min-height: 38px; padding: 8px 16px">Copy</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="auth-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+      <div class="modal-card" style="max-width: 440px">
+        <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid var(--border)">
+          <h3 id="auth-title" class="headline-md">Private session</h3>
+          <button type="button" id="close-auth-btn" class="btn-outline" style="width: 36px; height: 36px; padding: 0" aria-label="Close modal">
+            ✕
+          </button>
+        </div>
+        <p style="margin: 0; font-size: 14px; color: var(--text-muted)">
+          Add a first name if you like, or stay as Guest. Check-ins are saved in a small database file next to the app and tied to this browser. Nothing is sent anywhere else.
+        </p>
+        <input id="auth-name-input" type="text" class="text-input" placeholder="Preferred first name (optional)" />
+        <div style="display: flex; justify-content: flex-end; gap: 8px">
+          <button type="button" id="auth-guest-btn" class="btn-outline">Continue as Guest</button>
+          <button type="button" id="auth-save-btn" class="btn-primary" style="min-height: 38px; padding: 8px 18px">Save Name</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="mono-sm hidden" role="status"></div>
+
+    <script>
+      const SID_KEY = "quadraminds_sid_v3";
+      const USER_KEY = "quadraminds_user_v2";
+      const PATTERN_ORDER = ["burnout", "sleepDebt", "anxiety", "lowMood", "acuteDistress"];
+      const $ = (id) => document.getElementById(id);
+
+      const state = {
+        meta: null,
+        sid: null,
+        stage: 1,
+        depth: "gentle",
+        userName: localStorage.getItem(USER_KEY) || "",
+        entryText: "",
+        cues: [],
+        s2: null,
+        pick: null,
+        s3: null,
+        draft: {},
+        impact: { duration: null, functional: null },
+        ui: { domains: [], reframeIdx: -1, customReframe: "", thought: "", body: { sleep: 5, tension: 6, clarity: 5 }, breathingDone: false },
+        tab: "scales",
+        report: null,
+        history: [],
+        exportFormat: "summary",
+        breathing: false,
+        secondsLeft: 30,
+        elapsed: 0,
+        breathTimer: null,
+        sensoryChecked: {},
+      };
+
+      const esc = (s) =>
+        String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+      function toast(msg) {
+        const t = $("toast");
+        t.textContent = msg;
+        t.classList.remove("hidden");
+        clearTimeout(toast.t);
+        toast.t = setTimeout(() => t.classList.add("hidden"), 3500);
+      }
+
+      async function api(path, method = "GET", body) {
+        const res = await fetch(path, {
+          method,
+          headers: body ? { "Content-Type": "application/json" } : undefined,
+          body: body ? JSON.stringify(body) : undefined,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const d = data.detail;
+          throw new Error(typeof d === "string" ? d : "Something went wrong. Try again.");
+        }
+        return data;
+      }
+
+      let uiTimer = null;
+      function saveUi(patch) {
+        Object.assign(state.ui, patch);
+        clearTimeout(uiTimer);
+        uiTimer = setTimeout(() => {
+          api(`/api/session/${state.sid}/ui`, "PUT", patch).catch(() => toast("Could not save your progress."));
+        }, 350);
+      }
+
+      // ---- boot and restore -------------------------------------------------
+      async function initApp() {
+        state.meta = await api("/api/meta");
+        let data = null;
+        state.sid = localStorage.getItem(SID_KEY);
+        if (state.sid) {
+          try {
+            data = await api(`/api/session/${state.sid}`);
+          } catch (_) {
+            state.sid = null;
+          }
+        }
+        if (!state.sid) {
+          const made = await api("/api/session", "POST");
+          state.sid = made.id;
+          data = made.state;
+          localStorage.setItem(SID_KEY, state.sid);
+        }
+        renderHeaderUser();
+        renderStage1Controls();
+        renderSensoryChecklist();
+        const br = state.meta.breathing;
+        if (br) $("breath-source").textContent = `${br.source.authors}, ${br.source.book_title} (${br.source.edition_or_year}). ${br.source.section_or_scale}.`;
+        await refreshHistory();
+        hydrate(data);
+      }
+
+      function hydrate(data) {
+        state.depth = data.depth;
+        state.ui = Object.assign(state.ui, data.ui || {});
+        if (data.stage1) {
+          state.entryText = data.stage1.entry_text;
+          state.cues = data.stage1.cues;
+        } else {
+          state.entryText = state.ui.draftText || "";
+          state.cues = state.ui.draftCues || [];
+        }
+        $("entry-textarea").value = state.entryText;
+        state.s2 = data.stage2;
+        state.s3 = data.stage3;
+        state.report = data.report;
+        if (state.s3) {
+          state.impact = state.s3.impact || { duration: null, functional: null };
+          state.draft = state.ui.scaleDraft || {};
+        }
+        setDepthButtons();
+        renderStage1Controls();
+        renderContextDomains();
+        applyBodyUi();
+        if (data.stage1 && data.stage1.crisis) showSafetyBanner("Something in your entry sounds heavy.");
+        if (state.report) renderStage4(state.report);
+        if (state.s2) renderStage2();
+        if (state.s3) renderStage3();
+        showStage(pickStage(data), false);
+      }
+
+      function pickStage(data) {
+        let n = data.stage;
+        if (n === 2 && !data.stage1) n = 1;
+        if (n === 3 && !data.stage3) n = 2;
+        if (n === 4 && !data.report) n = data.stage3 ? 3 : 2;
+        return n;
+      }
+
+      function renderHeaderUser() {
+        $("header-auth-btn").textContent = state.userName || "Guest";
+        $("stage1-step-label").textContent = state.userName
+          ? `Step 1 of 4 · Quiet entry for ${state.userName}`
+          : "Step 1 of 4 · Quiet entry";
+      }
+
+      function showStage(n, persist = true) {
+        state.stage = n;
+        [1, 2, 3, 4].forEach((i) => $(`stage-${i}`).classList.toggle("hidden", i !== n));
+        $("marginalia-tab").classList.toggle("hidden", n < 2);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        if (n === 3) switchTaskTab(state.tab);
+        renderInspector();
+        if (persist) api(`/api/session/${state.sid}/goto`, "POST", { stage: n }).catch(() => {});
+      }
+
+      function showSafetyBanner(lead) {
+        const h = state.meta.helplines;
+        const box = $("safety-banner");
+        box.innerHTML = `
+          <span style="font-size: 15px; font-weight: 600">${esc(lead)} If you are thinking about hurting yourself, please talk to someone now.</span>
+          <p style="margin: 0; font-size: 14px; color: var(--text-muted)">
+            In danger right now: call <strong>${esc(h.emergency.number)}</strong>. For someone to talk to, Tele-MANAS is free and open day and night.
+          </p>
+          ${helplineHtml(h)}
+        `;
+        box.classList.remove("hidden");
+      }
+
+      function helplineHtml(h) {
+        const row = (x) =>
+          `<div class="helpline-row"><strong>${esc(x.name)}:</strong> ${esc(x.number)} <span class="text-muted">${esc(x.detail)}</span></div>`;
+        return `
+          <div style="display: flex; flex-direction: column; gap: 4px; padding-top: 4px">
+            ${row(h.emergency)}
+            <span class="mono-sm text-muted" style="padding-top: 6px">India</span>
+            ${h.india.map(row).join("")}
+            <span class="mono-sm text-muted" style="padding-top: 6px">Elsewhere</span>
+            ${h.international.map(row).join("")}
+            <span class="mono-sm text-muted" style="padding-top: 6px">Numbers last checked ${esc(h.verified_on)}.</span>
+          </div>`;
+      }
+
+      // ---- Stage 1 ---------------------------------------------------------
+      function renderStage1Controls() {
+        const cueRow = $("mood-cue-row");
+        cueRow.innerHTML = "";
+        state.meta.moodCues.forEach((cue, idx) => {
+          if (idx > 0) {
+            const dot = document.createElement("span");
+            dot.textContent = "·";
+            dot.style.color = "var(--border-strong)";
+            cueRow.appendChild(dot);
+          }
+          const btn = document.createElement("button");
+          const on = state.cues.includes(cue.id);
+          btn.type = "button";
+          btn.className = `cue-btn ${on ? "active" : ""}`;
+          btn.setAttribute("aria-pressed", on);
+          btn.textContent = cue.label;
+          btn.onclick = () => {
+            state.cues = on ? state.cues.filter((c) => c !== cue.id) : [...state.cues, cue.id];
+            saveUi({ draftCues: state.cues });
+            renderStage1Controls();
+          };
+          cueRow.appendChild(btn);
+        });
+
+        const starterRow = $("starter-row");
+        starterRow.innerHTML = `<span class="mono-sm text-muted">Starters:</span>`;
+        state.meta.starters.forEach((s) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "pill-btn";
+          btn.textContent = s.label;
+          btn.onclick = () => {
+            state.entryText = s.text;
+            $("entry-textarea").value = s.text;
+            saveUi({ draftText: s.text });
+          };
+          starterRow.appendChild(btn);
+        });
+      }
+
+      async function runStage1() {
+        const btn = $("stage1-advance-btn");
+        btn.disabled = true;
+        state.entryText = $("entry-textarea").value;
+        try {
+          const data = await api(`/api/session/${state.sid}/stage1`, "POST", {
+            entry_text: state.entryText,
+            cues: state.cues,
+            depth: state.depth,
+          });
+          hydrate(data);
+        } catch (e) {
+          toast(e.message);
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      // ---- Stage 2: one adaptive question at a time -------------------------
+      function renderStage2() {
+        const s2 = state.s2;
+        const d = state.meta.domains;
+        const [a, b] = s2.order;
+        $("stage2-focus-label").textContent = `Looking at: ${d[a].focusName} and ${d[b].focusName}`;
+        $("stage2-prior-note").textContent = `Signal clarity ${s2.clarity}% · ${s2.answered} answered, usually ${s2.min} to ${s2.max} needed`;
+        $("stage2-progress-bar").style.width = `${Math.min(100, Math.round((s2.answered / s2.min) * 100))}%`;
+
+        const wrap = $("stage2-question-wrap");
+        const adv = $("stage2-advance-btn");
+        wrap.innerHTML = "";
+
+        if (!s2.question) {
+          wrap.innerHTML = `
+            <div class="card" style="display: flex; flex-direction: column; gap: 8px">
+              <h3 class="headline-md">That's enough questions.</h3>
+              <p style="margin: 0; font-size: 14px; color: var(--text-muted)">
+                Your answers have settled into a pattern. Next come a few standard questionnaires so the picture rests on more than your own words.
+              </p>
+            </div>`;
+          adv.innerHTML = "<span>Continue to Step 3 →</span>";
+          adv.disabled = false;
+          adv.onclick = () => {
+            state.tab = "scales";
+            renderStage3();
+            showStage(3);
+          };
+          return;
+        }
+
+        const q = s2.question;
+        const prev = s2.answers.find((x) => x.id === q.id);
+        if (state.pick === null && prev) state.pick = prev.value;
+
+        const item = document.createElement("div");
+        item.className = "question-item";
+        item.innerHTML = `
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <span class="mono-sm text-muted">Question ${s2.answered + 1}</span>
+            <h3 class="headline-md">${esc(q.text)}</h3>
+          </div>
+          <div id="freq-pills" style="display: flex; flex-wrap: wrap; gap: 8px"></div>
+          <details class="why">
+            <summary>Why this question?</summary>
+            <p>Checks: ${esc(q.tests)}.</p>
+            <p>Helps rule out: ${esc(q.rules_out)}.</p>
+          </details>
+          <div>
+            <button type="button" id="note-toggle" class="btn-ghost mono-sm">+ add a brief note</button>
+            <input id="note-input" type="text" class="text-input hidden" style="margin-top: 6px" placeholder="Optional context..." maxlength="300" />
+          </div>`;
+        wrap.appendChild(item);
+
+        const pills = item.querySelector("#freq-pills");
+        state.meta.frequency.forEach((f) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `pill-btn ${state.pick === f.value ? "active" : ""}`;
+          btn.setAttribute("aria-pressed", state.pick === f.value);
+          btn.textContent = f.label;
+          btn.onclick = () => {
+            state.pick = f.value;
+            renderStage2();
+          };
+          pills.appendChild(btn);
+        });
+
+        const noteInput = item.querySelector("#note-input");
+        const noteToggle = item.querySelector("#note-toggle");
+        if (prev && prev.note) {
+          noteInput.value = prev.note;
+          noteInput.classList.remove("hidden");
+        }
+        if (state.noteDraft) {
+          noteInput.value = state.noteDraft;
+          noteInput.classList.remove("hidden");
+        }
+        noteInput.oninput = () => (state.noteDraft = noteInput.value);
+        noteToggle.onclick = () => {
+          noteInput.classList.toggle("hidden");
+          noteToggle.textContent = noteInput.classList.contains("hidden") ? "+ add a brief note" : "− hide note";
+        };
+
+        adv.innerHTML = "<span>Next question →</span>";
+        adv.disabled = state.pick === null;
+        adv.onclick = submitAnswer;
+      }
+
+      async function submitAnswer() {
+        const q = state.s2.question;
+        const adv = $("stage2-advance-btn");
+        adv.disabled = true;
+        try {
+          const data = await api(`/api/session/${state.sid}/answer`, "POST", {
+            id: q.id,
+            value: state.pick,
+            note: state.noteDraft || "",
+          });
+          state.pick = null;
+          state.noteDraft = "";
+          state.s2 = data.stage2;
+          state.s3 = data.stage3;
+          state.report = null;
+          renderStage2();
+          renderInspector();
+        } catch (e) {
+          toast(e.message);
+          adv.disabled = false;
+        }
+      }
+
+      async function stage2Back() {
+        state.pick = null;
+        state.noteDraft = "";
+        if (state.s2 && state.s2.answers.length) {
+          const data = await api(`/api/session/${state.sid}/back`, "POST");
+          state.s2 = data.stage2;
+          state.s3 = data.stage3;
+          renderStage2();
+          renderInspector();
+        } else {
+          showStage(1);
+        }
+      }
+
+      // ---- Stage 3 ---------------------------------------------------------
+      function scaleSaved(s) {
+        return Boolean(s.result);
+      }
+
+      function stage3Ready() {
+        const todo = [];
+        state.s3.scales.forEach((s) => !scaleSaved(s) && todo.push(s.name));
+        if (!(state.impact && state.impact.duration && state.impact.functional !== null && state.impact.functional !== undefined)) {
+          todo.push("time frame");
+        }
+        return todo;
+      }
+
+      function renderStage3() {
+        renderScales();
+        renderImpact();
+        renderThoughtLens();
+        updateStage3Marks();
+      }
+
+      function updateStage3Marks() {
+        const scalesDone = state.s3.scales.every(scaleSaved);
+        const impactDone = state.impact && state.impact.duration && state.impact.functional !== null && state.impact.functional !== undefined;
+        $("tab-btn-scales").classList.toggle("done", scalesDone);
+        $("tab-btn-impact").classList.toggle("done", Boolean(impactDone));
+        const todo = stage3Ready();
+        $("stage3-unlock-btn").disabled = todo.length > 0;
+        $("stage3-hint").textContent = todo.length ? `Still to do: ${todo.join(", ")}` : "";
+      }
+
+      function renderScales() {
+        const box = $("scales-container");
+        box.innerHTML = "";
+        state.s3.scales.forEach((sc) => {
+          const draft = (state.draft[sc.id] = state.draft[sc.id] || Object.assign({}, sc.saved));
+          const block = document.createElement("div");
+          block.className = "scale-block";
+          const done = scaleSaved(sc);
+          block.innerHTML = `
+            <div style="display: flex; justify-content: space-between; align-items: baseline">
+              <h3 class="headline-md">${esc(sc.name)}</h3>
+              <span class="mono-sm ${done ? "text-primary" : "text-muted"}">${done ? "saved" : "not saved yet"}</span>
+            </div>
+            <p style="margin: 0; font-size: 13px; color: var(--text-muted)">${esc(sc.stem)}</p>`;
+          sc.items.forEach((it) => {
+            const row = document.createElement("div");
+            row.className = "scale-item";
+            row.innerHTML = `<span style="font-size: 14px">${esc(it.text)}</span>`;
+            const pills = document.createElement("div");
+            pills.style.cssText = "display: flex; flex-wrap: wrap; gap: 8px";
+            (it.options || sc.options).forEach((o) => {
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = `pill-btn ${draft[it.id] === o.value ? "active" : ""}`;
+              btn.setAttribute("aria-pressed", draft[it.id] === o.value);
+              btn.textContent = o.label;
+              btn.onclick = () => {
+                draft[it.id] = o.value;
+                sc.result = null; // edits invalidate the saved result
+                saveUi({ scaleDraft: state.draft });
+                renderScales();
+                updateStage3Marks();
+              };
+              pills.appendChild(btn);
+            });
+            row.appendChild(pills);
+            block.appendChild(row);
+          });
+
+          const complete = sc.items.every((it) => draft[it.id] !== undefined);
+          const foot = document.createElement("div");
+          foot.style.cssText = "display: flex; justify-content: flex-end; padding-top: 12px";
+          const save = document.createElement("button");
+          save.type = "button";
+          save.className = "btn-outline";
+          save.textContent = done ? "Saved" : `Save ${sc.name}`;
+          save.disabled = !complete || done;
+          save.onclick = () => saveScale(sc);
+          foot.appendChild(save);
+          block.appendChild(foot);
+          box.appendChild(block);
+        });
+      }
+
+      async function saveScale(sc) {
+        try {
+          const out = await api(`/api/session/${state.sid}/scale/${sc.id}`, "POST", { responses: state.draft[sc.id] });
+          sc.result = out.result;
+          if (out.crisis) showSafetyBanner("You marked the last item on the PHQ-9.");
+          renderScales();
+          updateStage3Marks();
+        } catch (e) {
+          toast(e.message);
+        }
+      }
+
+      const DURATIONS = [
+        { v: "lt2w", label: "Less than 2 weeks" },
+        { v: "2w_3m", label: "2 weeks to 3 months" },
+        { v: "gt3m", label: "More than 3 months" },
+      ];
+
+      function renderImpact() {
+        const fn = state.s3.impact_prompt;
+        $("impact-fn-text").textContent = fn.text;
+        $("impact-fn-src").textContent = "Worded as in the PHQ-9 (Kroenke, Spitzer & Williams, 2001).";
+        const dur = $("impact-duration");
+        const fns = $("impact-fn");
+        dur.innerHTML = "";
+        fns.innerHTML = "";
+        DURATIONS.forEach((d) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `pill-btn ${state.impact.duration === d.v ? "active" : ""}`;
+          btn.setAttribute("aria-pressed", state.impact.duration === d.v);
+          btn.textContent = d.label;
+          btn.onclick = () => {
+            state.impact.duration = d.v;
+            sendImpact();
+          };
+          dur.appendChild(btn);
+        });
+        fn.options.forEach((o) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `pill-btn ${state.impact.functional === o.value ? "active" : ""}`;
+          btn.setAttribute("aria-pressed", state.impact.functional === o.value);
+          btn.textContent = o.label;
+          btn.onclick = () => {
+            state.impact.functional = o.value;
+            sendImpact();
+          };
+          fns.appendChild(btn);
+        });
+      }
+
+      async function sendImpact() {
+        renderImpact();
+        updateStage3Marks();
+        const { duration, functional } = state.impact;
+        if (!duration || functional === null || functional === undefined) return;
+        try {
+          await api(`/api/session/${state.sid}/impact`, "POST", { duration, functional });
+        } catch (e) {
+          toast(e.message);
+        }
+      }
+
+      function switchTaskTab(tab) {
+        state.tab = tab;
+        ["scales", "impact", "context", "lens", "breath"].forEach((t) => {
+          $(`panel-${t}`).classList.toggle("hidden", t !== tab);
+          const btn = $(`tab-btn-${t}`);
+          btn.classList.toggle("active", t === tab);
+          btn.setAttribute("aria-selected", t === tab);
+        });
+        if (tab === "lens" && state.s3) renderThoughtLens();
+      }
+
+      function renderContextDomains() {
+        const grid = $("context-domain-grid");
+        grid.innerHTML = "";
+        state.meta.contextDomains.forEach((d) => {
+          const active = state.ui.domains.includes(d.id);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `domain-card ${active ? "active" : ""}`;
+          btn.setAttribute("aria-pressed", active);
+          btn.innerHTML = `
+            <span style="display: block; font-size: 15px; font-weight: 500; color: var(--text)">${esc(d.id)}</span>
+            <span style="display: block; font-size: 13px; color: var(--text-muted)">${esc(d.desc)}</span>`;
+          btn.onclick = () => {
+            const next = active ? state.ui.domains.filter((x) => x !== d.id) : [...state.ui.domains, d.id];
+            saveUi({ domains: next });
+            renderContextDomains();
+          };
+          grid.appendChild(btn);
+        });
+      }
+
+      function leadDomain() {
+        return (state.s2 && state.s2.order[0]) || "burnout";
+      }
+
+      function renderThoughtLens() {
+        const lead = leadDomain();
+        $("lens-automatic-thought").textContent = `"${state.meta.exampleThought[lead]}"`;
+        $("thought-prompts").innerHTML = state.meta.thoughtPrompts.map((p) => `<li>${esc(p)}</li>`).join("");
+        $("thought-input").value = state.ui.thought || "";
+        $("custom-reframe-input").value = state.ui.customReframe || "";
+        const rf = state.meta.reframe;
+        $("lens-source").textContent = rf
+          ? `Technique: ${rf.source.authors}, ${rf.source.book_title} (${rf.source.edition_or_year}). ${rf.source.section_or_scale}.`
+          : "";
+
+        const list = $("reframe-list");
+        list.innerHTML = "";
+        state.meta.reframeExamples[lead].forEach((text, idx) => {
+          const active = state.ui.reframeIdx === idx && !(state.ui.customReframe || "").trim();
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `reframe-card ${active ? "active" : ""}`;
+          btn.setAttribute("aria-pressed", active);
+          btn.textContent = text;
+          btn.onclick = () => {
+            saveUi({ reframeIdx: idx, customReframe: "", reframe: text });
+            renderThoughtLens();
+          };
+          list.appendChild(btn);
+        });
+      }
+
+      function applyBodyUi() {
+        ["sleep", "tension", "clarity"].forEach((k) => {
+          const v = (state.ui.body || {})[k] ?? 5;
+          $(`slider-${k}`).value = v;
+          $(`val-${k}`).textContent = `${v} / 10`;
+        });
+      }
+
+      function renderSensoryChecklist() {
+        const list = $("sensory-list");
+        list.innerHTML = "";
+        state.meta.sensory.forEach((item, idx) => {
+          const label = document.createElement("label");
+          label.style.cssText = "display: inline-flex; align-items: center; gap: 10px; font-size: 14px; color: var(--text-muted); cursor: pointer";
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = Boolean(state.sensoryChecked[idx]);
+          const span = document.createElement("span");
+          span.textContent = item;
+          if (cb.checked) span.style.textDecoration = "line-through";
+          cb.onchange = () => {
+            state.sensoryChecked[idx] = cb.checked;
+            span.style.textDecoration = cb.checked ? "line-through" : "none";
+          };
+          label.append(cb, span);
+          list.appendChild(label);
+        });
+      }
+
+      function updateBreathingVisual() {
+        const phase = $("breath-phase");
+        const outer = $("breath-outer");
+        const inner = $("breath-inner");
+        const btn = $("breath-toggle-btn");
+        $("breath-timer").textContent = `${state.secondsLeft}s`;
+
+        if (state.ui.breathingDone && !state.breathing) {
+          phase.textContent = "Done";
+          outer.style.transform = "scale(0.78)";
+          inner.style.transform = "scale(0.82)";
+          btn.textContent = "Repeat 30s";
+          return;
+        }
+        if (!state.breathing) {
+          phase.textContent = "Ready";
+          outer.style.transform = "scale(0.75)";
+          inner.style.transform = "scale(0.80)";
+          btn.textContent = "Start 30s Breathing";
+          return;
+        }
+        // 4 in, 4 hold, 6 out
+        const pos = state.elapsed % 14;
+        if (pos < 4) {
+          phase.textContent = "In";
+          outer.style.transform = "scale(1.0)";
+          inner.style.transform = "scale(1.06)";
+        } else if (pos < 8) {
+          phase.textContent = "Hold";
+        } else {
+          phase.textContent = "Out";
+          outer.style.transform = "scale(0.70)";
+          inner.style.transform = "scale(0.75)";
+        }
+        btn.textContent = "Stop";
+      }
+
+      function toggleBreathing() {
+        if (state.breathing) {
+          clearInterval(state.breathTimer);
+          state.breathing = false;
+          state.secondsLeft = 30;
+          state.elapsed = 0;
+          updateBreathingVisual();
+          return;
+        }
+        state.secondsLeft = 30;
+        state.elapsed = 0;
+        state.breathing = true;
+        updateBreathingVisual();
+        state.breathTimer = setInterval(() => {
+          state.elapsed += 1;
+          state.secondsLeft -= 1;
+          if (state.secondsLeft <= 0) {
+            clearInterval(state.breathTimer);
+            state.breathing = false;
+            state.secondsLeft = 0;
+            saveUi({ breathingDone: true });
+          }
+          updateBreathingVisual();
+        }, 1000);
+      }
+
+      async function unlockStage4() {
+        const btn = $("stage3-unlock-btn");
+        btn.disabled = true;
+        try {
+          state.report = await api(`/api/session/${state.sid}/report`, "POST");
+          renderStage4(state.report);
+          await refreshHistory();
+          showStage(4, false);
+        } catch (e) {
+          toast(e.message);
+        } finally {
+          updateStage3Marks();
+        }
+      }
+
+      // ---- Stage 4 ---------------------------------------------------------
+      function srcHtml(s) {
+        return `<span class="src">Source: ${esc(s.authors)}, <em>${esc(s.book_title)}</em> (${esc(s.edition_or_year)}). ${esc(s.section_or_scale)}.</span>`;
+      }
+
+      function blockHtml(b) {
+        if (b.kind === "unavailable") {
+          return `<div class="notice"><span class="mono-sm text-secondary">Not available</span><p style="margin: 4px 0 0; font-size: 14px">${esc(b.text)}</p></div>`;
+        }
+        const tag = b.kind === "retrieved" ? "From the reference" : b.kind === "user" ? "From you" : "Worked out in code";
+        return `
+          <div class="card-sm" style="background: var(--bg-canvas)">
+            <span class="mono-sm text-primary">${tag} · ${esc(b.title)}</span>
+            <p style="margin: 4px 0 0; font-size: 14px">${esc(b.text)}</p>
+            ${b.source && b.kind === "retrieved" ? srcHtml(b.source) : ""}
+          </div>`;
+      }
+
+      function renderEscalation(esc_) {
+        const box = $("escalation-box");
+        box.className = `escalation-box ${esc_.level === "crisis" ? "crisis" : ""}`;
+        const reasons = esc_.reasons.length
+          ? `<span class="mono-sm" style="color: ${esc_.level === "crisis" ? "var(--error)" : "var(--secondary)"}">${esc_.reasons.map(esc).join(" · ")}</span>`
+          : "";
+        box.innerHTML = `
+          ${reasons}
+          <span style="font-size: 16px; font-weight: 600">${esc(esc_.headline)}</span>
+          <p style="margin: 0; font-size: 14px; color: var(--text-muted)">${esc(esc_.message)}</p>
+          ${helplineHtml(esc_.helplines)}`;
+        box.classList.toggle("hidden", esc_.level === "none");
+        $("support-box").innerHTML = helplineHtml(esc_.helplines);
+        $("toggle-support-btn").classList.toggle("hidden", esc_.level !== "none");
+        if (esc_.level === "crisis") $("safety-banner").classList.add("hidden");
+      }
+
+      function renderStage4(r) {
+        $("stage4-date").textContent = r.generated_at;
+        $("stage4-confidence").textContent = r.agreement.label;
+        renderEscalation(r.escalation);
+        $("closing-intention-input").value = (r.user && r.user.intention) || state.ui.closingIntention || "";
+
+        const parts = [];
+        const lead = r.primary
+          ? `<h2 class="headline-md">${esc(r.primary.label)}</h2>
+             <p style="margin: 0; font-size: 14px; color: var(--text-muted)">${esc(
+               (r.patterns.find((p) => p.domain === r.primary.domain) || r.patterns[0]).status_label
+             )}.</p>`
+          : `<h2 class="headline-md">No single pattern stands out</h2>
+             <p style="margin: 0; font-size: 14px; color: var(--text-muted)">Your answers and the scales did not point clearly in one direction, so nothing is named here.</p>`;
+        const tier = r.tier
+          ? `<span class="mono-sm text-primary tabular">Highest scale band: ${esc(r.tier.scale)} · ${r.tier.total} of ${r.tier.max} · ${esc(r.tier.band)}</span>`
+          : "";
+        parts.push(`<div style="display: flex; flex-direction: column; gap: 6px"><span class="mono-sm text-secondary">What stands out</span>${lead}${tier}</div>`);
+
+        r.patterns.forEach((p) => {
+          parts.push(`
+            <div style="padding-top: 20px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px">
+              <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap">
+                <h3 style="margin: 0; font-size: 15px; font-weight: 600">${esc(p.label)}</h3>
+                <span class="mono-sm text-muted">${esc(p.status_label)} · support ${p.support_pct}</span>
+              </div>
+              ${p.blocks.map(blockHtml).join("")}
+              <h4 style="margin: 6px 0 0; font-size: 14px; font-weight: 600">Steps that fit this pattern</h4>
+              ${p.steps
+                .map((s) =>
+                  s.kind === "unavailable"
+                    ? blockHtml(s)
+                    : `<div class="card-sm" style="background: var(--bg-canvas)">
+                         <span class="mono-sm text-primary">${esc(s.title)}</span>
+                         <p style="margin: 4px 0 0; font-size: 14px">${esc(s.text)}</p>
+                         ${srcHtml(s.source)}
+                       </div>`
+                )
+                .join("")}
+            </div>`);
+        });
+
+        if (r.agreement.flags.length) {
+          parts.push(`
+            <div style="padding-top: 20px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px">
+              <h3 style="margin: 0; font-size: 15px; font-weight: 600">Points worth double-checking</h3>
+              <ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--text-muted)">
+                ${r.agreement.flags.map((f) => `<li>${esc(f.text)}</li>`).join("")}
+              </ul>
+            </div>`);
+        }
+
+        parts.push(`
+          <div style="padding-top: 20px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px">
+            <h3 style="margin: 0; font-size: 15px; font-weight: 600">How this was worked out</h3>
+            <ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--text-muted)">
+              ${r.reasoning.map((x) => `<li><strong>${esc(x.title)}.</strong> ${esc(x.text)}</li>`).join("")}
+            </ul>
+          </div>`);
+
+        if (r.user.thought || r.user.reframe) {
+          parts.push(`
+            <div style="padding-top: 20px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px">
+              <h3 style="margin: 0; font-size: 15px; font-weight: 600">Your own words</h3>
+              ${r.user.thought ? `<p style="margin: 0; font-size: 14px"><span class="text-muted">The thought:</span> ${esc(r.user.thought)}</p>` : ""}
+              ${r.user.reframe ? `<p style="margin: 0; font-size: 14px"><span class="text-muted">A more balanced one:</span> ${esc(r.user.reframe)}</p>` : ""}
+            </div>`);
+        }
+
+        if (r.unavailable.length) {
+          parts.push(`<div class="notice"><span class="mono-sm text-secondary">Where reference data was missing</span>
+            <p style="margin: 4px 0 0; font-size: 13px">Nothing was claimed for: ${r.unavailable.map(esc).join("; ")}.</p></div>`);
+        }
+
+        parts.push(`
+          <div style="padding-top: 20px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px">
+            <h3 style="margin: 0; font-size: 15px; font-weight: 600">Sources used</h3>
+            ${r.citations.map(srcHtml).join("") || '<span class="src">None.</span>'}
+            <span class="src">${esc(r.disclaimer.text)}</span>
+          </div>`);
+
+        $("report-body").innerHTML = parts.join("");
+      }
+
+      // ---- history, inspector, export --------------------------------------
+      async function refreshHistory() {
+        try {
+          state.history = await api("/api/history");
+        } catch (_) {
+          state.history = [];
+        }
+        renderHistory();
+      }
+
+      function renderHistory() {
+        const list = $("history-list");
+        list.innerHTML = "";
+        if (!state.history.length) {
+          list.innerHTML = `<li class="mono-sm text-muted">Nothing saved yet.</li>`;
+          return;
+        }
+        state.history.forEach((item) => {
+          const li = document.createElement("li");
+          li.className = "card-sm";
+          li.style.cssText = "display: flex; align-items: center; justify-content: space-between; background: var(--bg-canvas)";
+          li.innerHTML = `
+            <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px">
+              <span style="width: 8px; height: 8px; border-radius: 9999px; background: ${item.tone === "sage" ? "var(--primary)" : "var(--secondary)"}"></span>
+              <span>${esc(item.pattern)}</span>
+            </span>
+            <span class="mono-sm text-muted tabular">${esc(item.date)}</span>`;
+          list.appendChild(li);
+        });
+      }
+
+      function renderInspector() {
+        const s2 = state.s2;
+        $("marginalia-pct").textContent = s2 ? `${s2.clarity}%` : "–";
+        $("inspector-stage").textContent = `Stage ${state.stage}${s2 ? ` · clarity ${s2.clarity}%` : ""}`;
+        $("inspector-ready").textContent = s2 ? `${s2.answered} answered` : "not started";
+        const bars = $("inspector-bars");
+        bars.innerHTML = "";
+        if (!state.meta || !s2) {
+          $("inspector-blend-note").textContent = "Nothing to show until the first step is done.";
+          return;
+        }
+        PATTERN_ORDER.forEach((pid) => {
+          const val = Math.round((s2.support[pid] || 0) * 100);
+          const row = document.createElement("div");
+          row.style.cssText = "display: flex; flex-direction: column; gap: 4px";
+          row.innerHTML = `
+            <div style="display: flex; justify-content: space-between" class="mono-sm">
+              <span>${esc(state.meta.domains[pid].shortLabel)}</span>
+              <span class="text-muted tabular">${val}</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width: ${val}%"></div></div>`;
+          bars.appendChild(row);
+        });
+        $("inspector-blend-note").textContent = state.report
+          ? `Final order uses the scale totals. ${state.report.agreement.flags.length} cross-check point(s).`
+          : "Support comes from your answers only. Scales are added in Step 3.";
+      }
+
+      function openDrawer() {
+        $("drawer-backdrop").classList.remove("hidden");
+        const d = $("options-drawer");
+        d.classList.add("open");
+        d.setAttribute("aria-hidden", "false");
+        renderInspector();
+      }
+      function closeDrawer() {
+        $("drawer-backdrop").classList.add("hidden");
+        const d = $("options-drawer");
+        d.classList.remove("open");
+        d.setAttribute("aria-hidden", "true");
+      }
+
+      function buildExportString() {
+        const r = state.report;
+        if (!r) return "No finished check-in yet.";
+        if (state.exportFormat === "json") return JSON.stringify(r, null, 2);
+        const lines = [
+          "QUADRAMINDS · CHECK-IN SUMMARY",
+          `Date: ${r.generated_at}`,
+          `Main pattern: ${r.primary ? r.primary.label : "none stands out"}`,
+          r.tier ? `Highest scale band: ${r.tier.scale} ${r.tier.total}/${r.tier.max} (${r.tier.band})` : "",
+          `Cross-check: ${r.agreement.label}`,
+          "",
+        ];
+        r.patterns.forEach((p) => {
+          lines.push(`${p.label} (${p.status_label})`);
+          p.blocks.filter((b) => b.kind === "computed").forEach((b) => lines.push(`  ${b.title}: ${b.text}`));
+          p.steps.forEach((s) => lines.push(`  - ${s.title}${s.source ? ` [${s.source.authors}, ${s.source.book_title}, ${s.source.edition_or_year}]` : ""}`));
+        });
+        if (r.agreement.flags.length) lines.push("", "Double-check:", ...r.agreement.flags.map((f) => `- ${f.text}`));
+        lines.push("", "Sources:", ...r.citations.map((c) => `- ${c.authors}. ${c.book_title} (${c.edition_or_year}). ${c.section_or_scale}`));
+        lines.push("", r.disclaimer.text);
+        return lines.filter((l) => l !== undefined).join("\n");
+      }
+
+      function openExportModal(fmt = "summary") {
+        state.exportFormat = fmt;
+        $("export-fmt-summary").classList.toggle("active", fmt === "summary");
+        $("export-fmt-json").classList.toggle("active", fmt === "json");
+        $("export-textarea").value = buildExportString();
+        $("export-status").textContent = "";
+        $("export-modal").classList.remove("hidden");
+      }
+
+      async function resetCheckIn() {
+        const made = await api("/api/session", "POST");
+        state.sid = made.id;
+        localStorage.setItem(SID_KEY, state.sid);
+        state.s2 = state.s3 = state.report = null;
+        state.draft = {};
+        state.impact = { duration: null, functional: null };
+        state.ui = { domains: [], reframeIdx: -1, customReframe: "", thought: "", body: { sleep: 5, tension: 6, clarity: 5 }, breathingDone: false };
+        state.tab = "scales";
+        $("safety-banner").classList.add("hidden");
+        $("thought-input").value = "";
+        $("custom-reframe-input").value = "";
+        hydrate(made.state);
+      }
+
+      // ---- events ----------------------------------------------------------
+      $("brand-home-btn").onclick = () => showStage(1);
+      $("stage1-advance-btn").onclick = runStage1;
+      $("entry-textarea").oninput = (e) => {
+        state.entryText = e.target.value;
+        saveUi({ draftText: e.target.value });
+      };
+      $("stage2-back-btn").onclick = stage2Back;
+
+      ["scales", "impact", "context", "lens", "breath"].forEach((t) => {
+        $(`tab-btn-${t}`).onclick = () => switchTaskTab(t);
+      });
+      $("to-impact-btn").onclick = () => switchTaskTab("impact");
+      $("to-context-btn").onclick = () => switchTaskTab("context");
+      $("to-lens-btn").onclick = () => switchTaskTab("lens");
+      $("to-breath-btn").onclick = () => switchTaskTab("breath");
+
+      $("thought-input").oninput = (e) => saveUi({ thought: e.target.value });
+      $("custom-reframe-input").oninput = (e) => {
+        saveUi({ customReframe: e.target.value });
+        renderThoughtLens();
+        $("custom-reframe-input").focus();
+      };
+
+      ["sleep", "tension", "clarity"].forEach((key) => {
+        $(`slider-${key}`).oninput = (e) => {
+          const body = Object.assign({}, state.ui.body, { [key]: Number(e.target.value) });
+          $(`val-${key}`).textContent = `${body[key]} / 10`;
+          saveUi({ body });
+        };
+      });
+      $("breath-toggle-btn").onclick = toggleBreathing;
+      $("sensory-toggle-btn").onclick = () => {
+        const hidden = $("sensory-list").classList.toggle("hidden");
+        $("sensory-toggle-label").textContent = hidden ? "Toggle checklist" : "Hide checklist";
+      };
+
+      $("stage3-back-btn").onclick = () => showStage(2);
+      $("stage3-unlock-btn").onclick = unlockStage4;
+
+      $("save-intention-btn").onclick = async () => {
+        const v = $("closing-intention-input").value.trim();
+        if (!v) return;
+        saveUi({ closingIntention: v });
+        $("intention-saved-msg").classList.remove("hidden");
+      };
+      $("toggle-support-btn").onclick = () => $("support-box").classList.toggle("hidden");
+      $("stage4-reset-btn").onclick = resetCheckIn;
+      $("stage4-history-btn").onclick = openDrawer;
+      $("stage4-export-btn").onclick = () => openExportModal("summary");
+
+      $("open-drawer-btn").onclick = openDrawer;
+      $("marginalia-tab").onclick = openDrawer;
+      $("close-drawer-btn").onclick = closeDrawer;
+      $("drawer-backdrop").onclick = closeDrawer;
+
+      function setDepthButtons() {
+        const deep = state.depth === "deep";
+        $("depth-deep-btn").classList.toggle("active", deep);
+        $("depth-gentle-btn").classList.toggle("active", !deep);
+        $("header-depth-label").textContent = deep ? "Deep · 6 to 10 questions" : "Gentle · 4 to 7 questions";
+      }
+      $("depth-gentle-btn").onclick = () => {
+        state.depth = "gentle";
+        setDepthButtons();
+      };
+      $("depth-deep-btn").onclick = () => {
+        state.depth = "deep";
+        setDepthButtons();
+      };
+
+      document.querySelectorAll("[data-open-tool]").forEach((btn) => {
+        btn.onclick = () => {
+          const tab = btn.getAttribute("data-open-tool");
+          closeDrawer();
+          if (!state.s3) {
+            toast("Finish the follow-up questions first to open these tools.");
+            return;
+          }
+          state.tab = tab;
+          showStage(3);
+        };
+      });
+
+      $("inspector-export-btn").onclick = () => {
+        closeDrawer();
+        openExportModal("json");
+      };
+      $("clear-history-btn").onclick = async () => {
+        if (!confirm("Delete every saved check-in on this device?")) return;
+        await api("/api/data", "DELETE");
+        localStorage.removeItem(SID_KEY);
+        localStorage.removeItem(USER_KEY);
+        state.userName = "";
+        closeDrawer();
+        await resetCheckIn();
+        renderHeaderUser();
+        await refreshHistory();
+      };
+
+      $("close-export-btn").onclick = () => $("export-modal").classList.add("hidden");
+      $("export-fmt-summary").onclick = () => openExportModal("summary");
+      $("export-fmt-json").onclick = () => openExportModal("json");
+      $("export-copy-btn").onclick = async () => {
+        try {
+          await navigator.clipboard.writeText($("export-textarea").value);
+          $("export-status").textContent = "Copied";
+        } catch (_) {
+          $("export-status").textContent = "Select and copy the text above";
+        }
+      };
+      $("export-download-btn").onclick = () => {
+        const ext = state.exportFormat === "json" ? "json" : "txt";
+        const blob = new Blob([$("export-textarea").value], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `quadraminds-${new Date().toISOString().slice(0, 10)}.${ext}`;
+        a.click();
+        URL.revokeObjectURL(url);
+        $("export-status").textContent = `Downloaded .${ext}`;
+      };
+
+      const openAuth = () => {
+        $("auth-name-input").value = state.userName;
+        $("auth-modal").classList.remove("hidden");
+      };
+      $("header-auth-btn").onclick = openAuth;
+      $("footer-privacy-btn").onclick = openAuth;
+      $("close-auth-btn").onclick = () => $("auth-modal").classList.add("hidden");
+      $("auth-guest-btn").onclick = () => {
+        state.userName = "";
+        localStorage.removeItem(USER_KEY);
+        renderHeaderUser();
+        $("auth-modal").classList.add("hidden");
+      };
+      $("auth-save-btn").onclick = () => {
+        state.userName = $("auth-name-input").value.trim();
+        if (state.userName) localStorage.setItem(USER_KEY, state.userName);
+        else localStorage.removeItem(USER_KEY);
+        renderHeaderUser();
+        $("auth-modal").classList.add("hidden");
+      };
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeDrawer();
+          $("export-modal").classList.add("hidden");
+          $("auth-modal").classList.add("hidden");
+        }
+      });
+
+      initApp().catch(() => toast("Could not reach the server. Is it running?"));
+    </script>
+  </body>
+</html>

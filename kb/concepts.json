@@ -1,0 +1,202 @@
+[
+  {
+    "id": "def_lowMood",
+    "domain": "lowMood",
+    "kind": "definition",
+    "title": "Depressive symptoms",
+    "text": "A major depressive episode needs five or more of nine listed symptoms present during the same two-week period, and at least one of them has to be low mood or a loss of interest or pleasure. The symptoms are present most of the day, nearly every day, and they cause real distress or get in the way of daily life.",
+    "source": "dsm5tr",
+    "locator": "Depressive Disorders, Major Depressive Disorder, Criterion A",
+    "tags": "depressed mood low interest pleasure anhedonia worthless guilt tired energy concentration two weeks nearly every day"
+  },
+  {
+    "id": "def_anxiety",
+    "domain": "anxiety",
+    "kind": "definition",
+    "title": "Generalized anxiety",
+    "text": "Generalized anxiety disorder involves excessive worry about a number of everyday matters, on more days than not for at least six months, that the person finds hard to control. It comes with at least three of six symptoms: restlessness or feeling on edge, getting tired easily, trouble concentrating, irritability, muscle tension, and disturbed sleep.",
+    "source": "dsm5tr",
+    "locator": "Anxiety Disorders, Generalized Anxiety Disorder, Criteria A to C",
+    "tags": "worry anxious restless on edge tension muscle irritable six months control"
+  },
+  {
+    "id": "def_sleepDebt",
+    "domain": "sleepDebt",
+    "kind": "definition",
+    "title": "Insomnia symptoms",
+    "text": "Insomnia disorder is dissatisfaction with sleep quantity or quality, with trouble falling asleep, trouble staying asleep, or waking early and not getting back to sleep. It occurs at least three nights a week for at least three months, and it causes distress or gets in the way of daytime functioning.",
+    "source": "dsm5tr",
+    "locator": "Sleep-Wake Disorders, Insomnia Disorder, Criteria A to C",
+    "tags": "sleep insomnia fall asleep wake early tired night daytime three nights three months"
+  },
+  {
+    "id": "def_burnout",
+    "domain": "burnout",
+    "kind": "definition",
+    "title": "Burn-out",
+    "text": "ICD-11 describes burn-out as the result of chronic workplace stress that has not been managed well. It has three parts: feeling drained of energy, feeling mentally distant from the job or cynical about it, and feeling less effective at it. The entry applies to the job setting only and is not classed as a medical condition.",
+    "source": "icd11",
+    "locator": "QD85 Burn-out",
+    "tags": "burnout burned out exhausted drained cynical detached work job study workload effective"
+  },
+  {
+    "id": "bound_burnout",
+    "domain": "burnout",
+    "kind": "boundary",
+    "title": "Study stress and the burn-out definition",
+    "text": "Because ICD-11 limits burn-out to the occupational context, it does not formally cover study-related strain. This summary uses the term loosely for work or study overload, and the PSS-10 measures perceived stress rather than burn-out itself.",
+    "source": "icd11",
+    "locator": "QD85 Burn-out, scope note",
+    "tags": "student study exam academic burnout scope"
+  },
+  {
+    "id": "def_perceived",
+    "domain": "burnout",
+    "kind": "definition",
+    "title": "Perceived stress",
+    "text": "The Perceived Stress Scale measures how far a person sees their life as unpredictable, uncontrollable and overloaded. It looks at how situations are appraised, not at which events happened.",
+    "source": "pss",
+    "locator": "Perceived Stress Scale, scale description",
+    "tags": "stress perceived unpredictable uncontrollable overloaded overwhelmed pressure deadline"
+  },
+  {
+    "id": "def_acuteDistress",
+    "domain": "acuteDistress",
+    "kind": "definition",
+    "title": "Acute stress reaction",
+    "text": "ICD-11 describes an acute stress reaction as a short-lived response to an exceptional stressor, with symptoms that usually settle within a few days once the person is away from the stressor. It is not classed as a mental disorder.",
+    "source": "icd11",
+    "locator": "QE84 Acute stress reaction",
+    "tags": "acute panic sudden shock event just happened cannot calm shaking racing heart crying"
+  },
+  {
+    "id": "scale_phq9",
+    "domain": "lowMood",
+    "kind": "scale",
+    "title": "About the PHQ-9",
+    "text": "The PHQ-9 has nine items scored 0 to 3 for a total of 0 to 27. It screens for and tracks depressive symptoms. It does not diagnose, and it asks only about the last two weeks.",
+    "source": "phq9",
+    "locator": "PHQ-9 scoring",
+    "tags": "phq9 depression scale score"
+  },
+  {
+    "id": "scale_gad7",
+    "domain": "anxiety",
+    "kind": "scale",
+    "title": "About the GAD-7",
+    "text": "The GAD-7 has seven items scored 0 to 3 for a total of 0 to 21. It screens for generalized anxiety and measures its severity over the last two weeks.",
+    "source": "gad7",
+    "locator": "GAD-7 scoring",
+    "tags": "gad7 anxiety scale score"
+  },
+  {
+    "id": "scale_pss10",
+    "domain": "burnout",
+    "kind": "scale",
+    "title": "About the PSS-10",
+    "text": "The PSS-10 has ten items scored 0 to 4, with items 4, 5, 7 and 8 reverse scored, for a total of 0 to 40. Higher totals mean higher perceived stress over the last month.",
+    "source": "pss10",
+    "locator": "PSS-10 scoring",
+    "tags": "pss10 stress scale score"
+  },
+  {
+    "id": "scale_isi",
+    "domain": "sleepDebt",
+    "kind": "scale",
+    "title": "About the Insomnia Severity Index",
+    "text": "The ISI has seven items scored 0 to 4 for a total of 0 to 28. It rates how bad the sleep problem is over the last two weeks and how much it affects daytime life.",
+    "source": "isi",
+    "locator": "ISI scoring",
+    "tags": "isi insomnia sleep scale score"
+  },
+  {
+    "id": "cope_reframe",
+    "domain": "lowMood anxiety burnout acuteDistress",
+    "kind": "coping",
+    "title": "Check the thought against the evidence",
+    "text": "Write down the thought that showed up, then list what supports it and what does not. Ask whether there is another way to read the same situation, and write a more balanced version next to the original.",
+    "source": "beck1976",
+    "locator": "Automatic thoughts and testing them against evidence (book-level reference)",
+    "tags": "thought reframe evidence balanced automatic cognitive worry anxious anxiety overwhelm catastrophe lowMood burnout"
+  },
+  {
+    "id": "cope_activation",
+    "domain": "lowMood",
+    "kind": "coping",
+    "title": "One small scheduled activity",
+    "text": "When energy and interest are low, pick one small, specific activity, put a time on it, and do it whether or not you feel like it. Note afterwards how it felt. The aim is to get moving first and let the mood follow.",
+    "source": "beck1979",
+    "locator": "Behavioral techniques, activity scheduling and graded tasks (book-level reference)",
+    "tags": "low mood depressed flat unmotivated activity schedule small task lowMood anhedonia"
+  },
+  {
+    "id": "cope_paced",
+    "domain": "anxiety acuteDistress burnout",
+    "kind": "coping",
+    "title": "Paced breathing",
+    "text": "Slow your breathing so that each out-breath is longer than the in-breath, for example in for four and out for six, for a few minutes. The DBT manual lists this under crisis survival skills for bringing down intense arousal.",
+    "source": "linehan2015",
+    "locator": "Distress Tolerance, Crisis Survival Skills, TIPP (paced breathing)",
+    "tags": "breathing breath exhale calm panic racing heart anxious tense anxiety acuteDistress"
+  },
+  {
+    "id": "cope_tipp_temp",
+    "domain": "acuteDistress anxiety",
+    "kind": "coping",
+    "title": "Cool your face",
+    "text": "When distress spikes, holding something cold against your face or splashing cold water on it can bring the body's arousal down quickly. The manual lists this as the temperature skill in TIPP. People with heart conditions or on medication that affects heart rate should check with a doctor first.",
+    "source": "linehan2015",
+    "locator": "Distress Tolerance, Crisis Survival Skills, TIPP (temperature)",
+    "tags": "panic acute sudden shaking cold water spike crisis acuteDistress"
+  },
+  {
+    "id": "cope_stop",
+    "domain": "burnout acuteDistress anxiety",
+    "kind": "coping",
+    "title": "The STOP skill",
+    "text": "When you feel pushed to react or to keep pushing on, use STOP: stop, take a step back, observe what is going on in you and around you, then proceed mindfully with one deliberate next move instead of an automatic one.",
+    "source": "linehan2015",
+    "locator": "Distress Tolerance, Crisis Survival Skills, STOP",
+    "tags": "overwhelmed deadline pressure react urgent pause stop burnout workload acuteDistress"
+  },
+  {
+    "id": "cope_selfsoothe",
+    "domain": "lowMood anxiety acuteDistress",
+    "kind": "coping",
+    "title": "Self-soothe with the five senses",
+    "text": "Pick something for each sense that is gently comforting, such as a warm drink, a soft fabric, a calm piece of music, a familiar smell, or a view out of a window, and spend a few minutes with it.",
+    "source": "linehan2015",
+    "locator": "Distress Tolerance, Crisis Survival Skills, Self-Soothing (five senses)",
+    "tags": "soothe comfort senses calm warm distress lowMood anxiety"
+  },
+  {
+    "id": "cope_stimulus",
+    "domain": "sleepDebt",
+    "kind": "coping",
+    "title": "Stimulus control and a fixed wake time",
+    "text": "Use the bed only for sleep. If you have been awake for what feels like about twenty minutes, get up, do something quiet in dim light, and return when sleepy. Keep the same wake-up time every day, including weekends.",
+    "source": "morin1993",
+    "locator": "Behavioral treatments for insomnia, stimulus control (book-level reference)",
+    "tags": "sleep insomnia bed wake awake night fall asleep stimulus control schedule sleepDebt"
+  },
+  {
+    "id": "cope_winddown",
+    "domain": "sleepDebt",
+    "kind": "coping",
+    "title": "A wind-down routine and caffeine cutoff",
+    "text": "Sleep hygiene advice covers a regular wind-down period before bed, dim light and no screens during it, keeping caffeine to the morning, and avoiding large meals or alcohol close to bedtime.",
+    "source": "morin1993",
+    "locator": "Sleep hygiene education (book-level reference)",
+    "tags": "sleep hygiene caffeine screens bedtime evening wind down routine tired sleepDebt"
+  },
+  {
+    "id": "cope_worry_sleep",
+    "domain": "sleepDebt anxiety",
+    "kind": "coping",
+    "title": "Worry that keeps you up",
+    "text": "If thoughts are what keep you awake, the cognitive approach is to write the thought down and test it against evidence in the daytime, rather than arguing with it in bed. Pair it with getting up out of bed when you cannot sleep.",
+    "source": "morin1993",
+    "locator": "Cognitive therapy for insomnia (book-level reference)",
+    "tags": "racing thoughts night worry awake sleep cannot switch off sleepDebt anxiety"
+  }
+]

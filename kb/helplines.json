@@ -1,0 +1,21 @@
+{
+  "verified_on": "2026-12-15",
+  "checked_against": [
+    "https://findahelpline.com/in",
+    "https://en.vikaspedia.in/viewcontent/health/mental-health/toll-free-mental-health-rehabilitation-helpline-kiran"
+  ],
+  "note": "Numbers change. Re-check before any public release.",
+  "emergency": { "name": "Emergency services (India)", "number": "112", "detail": "Police, ambulance, fire. Use this if you are in immediate danger." },
+  "india": [
+    { "name": "Tele-MANAS", "number": "14416 or 1-800-891-4416", "detail": "Government of India tele mental health service. Free, 24/7, several languages." },
+    { "name": "Vandrevala Foundation", "number": "+91 9999 666 555", "detail": "Phone, text or chat. 24/7." },
+    { "name": "Jeevan Aastha", "number": "1800 233 3330", "detail": "Toll-free, 24/7. Covers suicidal thoughts, relationships and academic stress." },
+    { "name": "AASRA", "number": "+91 98204 66726", "detail": "Distress, depression and suicidal thoughts. Hours not listed on the directory we checked." },
+    { "name": "iCALL (TISS)", "number": "+91 91529 87821", "detail": "Psychosocial helpline, Monday to Saturday. Hours not listed on the directory we checked." }
+  ],
+  "international": [
+    { "name": "988 Suicide & Crisis Lifeline (US)", "number": "988", "detail": "Call or text, 24/7." },
+    { "name": "Samaritans (UK and Ireland)", "number": "116 123", "detail": "Free, 24/7." },
+    { "name": "Find a Helpline", "number": "findahelpline.com", "detail": "Directory of free helplines by country." }
+  ]
+}
