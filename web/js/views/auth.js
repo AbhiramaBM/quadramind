@@ -1,7 +1,7 @@
 import { api } from "../api.js";
 import { go } from "../router.js";
 import { h, icon } from "../ui.js";
-import { app } from "../app.js";
+import { setUser, refreshStatus } from "../app.js";
 import { loadVoiceInfo } from "../voice.js";
 
 function frame(title, sub, ...kids) {
@@ -12,9 +12,9 @@ function frame(title, sub, ...kids) {
 }
 
 async function done(user) {
-  app.user = user;
+  setUser(user);
   loadVoiceInfo();
-  try { app.health = await api("/api/health"); } catch (_) {}
+  await refreshStatus();
   go("/");
 }
 

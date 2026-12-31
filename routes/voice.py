@@ -5,6 +5,8 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
 
 import config
+import db
+import ratelimit
 from auth import current_user
 
 router = APIRouter(prefix="/api/voice")
@@ -35,6 +37,7 @@ def status(u=Depends(current_user)):
 
 @router.post("/stt")
 async def stt(audio: UploadFile = File(...), lang: str = Form(default=""), u=Depends(current_user)):
+    ratelimit.check("stt", u["id"])
     if not available():
         raise HTTPException(501, "Local speech recognition is not installed. Run: pip install faster-whisper")
     data = await audio.read()
@@ -50,6 +53,7 @@ async def stt(audio: UploadFile = File(...), lang: str = Form(default=""), u=Dep
         try:
             text, detected = await run_in_threadpool(transcribe, tmp, lang if lang in ("en", "hi", "kn", "ta", "te", "ml") else None)
         except Exception as e:
+            db.log_error("stt", type(e).__name__)
             raise HTTPException(500, "Could not transcribe that recording. The speech model may still be downloading, check the server window.")
     finally:
         try:

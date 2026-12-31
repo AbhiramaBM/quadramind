@@ -14,7 +14,7 @@ class AIUnavailable(Exception):
 
 
 def make_client():
-    return httpx.AsyncClient(base_url=config.OLLAMA_URL, timeout=httpx.Timeout(300.0, connect=4.0))
+    return httpx.AsyncClient(base_url=config.OLLAMA_URL, timeout=httpx.Timeout(config.OLLAMA_TIMEOUT, connect=4.0))
 
 
 def _ready(names):
@@ -40,7 +40,7 @@ def _payload(messages, stream, json_mode, temperature):
         "messages": messages,
         "stream": stream,
         "keep_alive": "30m",
-        "options": {"temperature": temperature, "num_ctx": 6144},
+        "options": {"temperature": temperature, "num_ctx": config.NUM_CTX},
     }
     if json_mode:
         p["format"] = "json"

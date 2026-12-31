@@ -10,11 +10,11 @@ from pydantic import BaseModel, Field
 
 import config
 import db
+import ratelimit
 
 router = APIRouter(prefix="/api/auth")
 COOKIE = "qm_session"
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-_attempts = {}
 
 
 def hash_pw(pw):
@@ -66,7 +66,15 @@ def public(u):
         "id": u["id"], "email": u["email"], "name": u["name"], "language": u["language"],
         "save_chats": bool(u["save_chats"]), "save_reports": bool(u["save_reports"]),
         "read_aloud": bool(u["read_aloud"]), "consent_version": u["consent_version"],
+        "is_admin": bool(u["is_admin"]), "interests": [x for x in u["interests"].split(",") if x],
+        "reminder_time": u["reminder_time"], "voice_rate": u["voice_rate"], "voice_name": u["voice_name"],
     }
+
+
+def require_admin(u=Depends(current_user)):
+    if not u["is_admin"]:
+        raise HTTPException(403, "Only the person who runs this computer can open that page.")
+    return u
 
 
 class RegisterIn(BaseModel):
@@ -83,17 +91,11 @@ class LoginIn(BaseModel):
     password: str = Field(max_length=200)
 
 
-def _throttle(key):
-    now = time.time()
-    hits = [t for t in _attempts.get(key, []) if now - t < 600]
-    if len(hits) >= 8:
-        raise HTTPException(429, "Too many attempts. Wait a few minutes and try again.")
-    hits.append(now)
-    _attempts[key] = hits
 
 
 @router.post("/register")
-def register(p: RegisterIn, resp: Response):
+def register(p: RegisterIn, request: Request, resp: Response):
+    ratelimit.check("register", request.client.host if request.client else "")
     email = p.email.strip().lower()
     if not EMAIL_RE.match(email):
         raise HTTPException(400, "That email address does not look right.")
@@ -106,6 +108,7 @@ def register(p: RegisterIn, resp: Response):
         "insert into users (email, pw_hash, name, created, consent_version, consent_at, save_chats, save_reports) values (?,?,?,?,?,?,?,?)",
         (email, hash_pw(p.password), p.name.strip(), now, config.CONSENT_VERSION, now, int(p.save_chats), int(p.save_reports)),
     )
+    db.run("update users set is_admin=1 where id=? and not exists (select 1 from users where is_admin=1)", (uid,))
     start_session(resp, uid)
     return public(db.one("select * from users where id=?", (uid,)))
 
@@ -113,7 +116,7 @@ def register(p: RegisterIn, resp: Response):
 @router.post("/login")
 def login(p: LoginIn, request: Request, resp: Response):
     email = p.email.strip().lower()
-    _throttle(f"{email}|{request.client.host if request.client else ''}")
+    ratelimit.check("login", f"{email}|{request.client.host if request.client else ''}")
     u = db.one("select * from users where email=?", (email,))
     ok = check_pw(p.password, u["pw_hash"] if u else _DUMMY)
     if not (u and ok):

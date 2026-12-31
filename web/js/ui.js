@@ -34,6 +34,18 @@ const P = {
   trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
   print: '<path d="M7 9V4h10v5M7 17H5v-6h14v6h-2M7 14h10v6H7z"/>',
   book: '<path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h10"/>',
+  chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.500 6.500l4 4"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',
+  refresh: '<path d="M20 11a8 8 0 1 0-2.300 5.700M20 4v7h-7"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  leaf: '<path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15"/><path d="M5 19c3-4 6-6 10-8"/>',
+  shield: '<path d="M12 3l7 3v6c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  cpu: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+  more: '<circle cx="5" cy="12" r="1.500"/><circle cx="12" cy="12" r="1.500"/><circle cx="19" cy="12" r="1.500"/>',
+  download: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+  scale: '<path d="M12 4v16M5 20h14M5 8h14M5 8l-2 6a3 3 0 0 0 4 0zM19 8l-2 6a3 3 0 0 0 4 0z"/>',
+  list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
   logo: '<path d="M12 4c-4 0-7 3-7 7 0 5 7 9 7 9s7-4 7-9c0-4-3-7-7-7z"/><path d="M9 11c1 1.500 2 2 3 2s2-.5 3-2"/>',
 };
 
@@ -95,3 +107,39 @@ export function tinyChart(series) {
   const dots = pts.map((p) => `<circle cx="${p.split(",")[0]}" cy="${p.split(",")[1]}" r="4" fill="var(--accent)"/>`).join("");
   return h("div", { html: `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Mood over time">${grid}<polyline fill="none" stroke="var(--accent-2)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${pts.join(" ")}"/>${dots}</svg>` });
 }
+
+export function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// items: [{label, value}] -> labelled vertical bars
+export function barChart(items, { max, title = "Bar chart" } = {}) {
+  const W = 600, H = 150, pad = 26, bottom = 24;
+  const top = max || Math.max(1, ...items.map((i) => i.value));
+  const bw = (W - 2 * pad) / items.length;
+  const bars = items.map((it, i) => {
+    const bh = (it.value / top) * (H - pad - bottom);
+    const x = pad + i * bw + bw * 0.15, w = bw * 0.7, y = H - bottom - bh;
+    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(bh, it.value ? 2 : 0).toFixed(1)}" rx="5" fill="var(--accent)" opacity="0.85"/>` +
+      `<text x="${(x + w / 2).toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle" font-size="12" fill="var(--muted)">${it.value || ""}</text>` +
+      `<text x="${(x + w / 2).toFixed(1)}" y="${H - 7}" text-anchor="middle" font-size="12" fill="var(--muted)">${esc(it.label)}</text>`;
+  }).join("");
+  return h("div", { html: `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(title)}">${bars}</svg>` });
+}
+
+// series: [{name, color, values}], labels: x labels -> small multi-line chart with a legend
+export function lineChart(labels, series, { title = "Line chart" } = {}) {
+  const W = 600, H = 170, padX = 26, padT = 14, padB = 26;
+  const top = Math.max(1, ...series.flatMap((s) => s.values));
+  const x = (i) => padX + (labels.length === 1 ? (W - 2 * padX) / 2 : (i / (labels.length - 1)) * (W - 2 * padX));
+  const y = (v) => H - padB - (v / top) * (H - padT - padB);
+  const grid = [0, 0.5, 1].map((f) => `<line x1="${padX}" x2="${W - padX}" y1="${y(top * f)}" y2="${y(top * f)}" stroke="var(--line)"/>`).join("");
+  const lines = series.map((s) => `<polyline fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${s.values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ")}"/>` +
+    s.values.map((v, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3.5" fill="${s.color}"/>`).join("")).join("");
+  const xl = labels.map((l, i) => `<text x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--muted)">${esc(l)}</text>`).join("");
+  const legend = h("div", { class: "legend" }, series.map((s) => h("span", {}, h("i", { style: { background: s.color } }), s.name)));
+  return h("div", {}, h("div", { html: `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(title)}">${grid}${lines}${xl}</svg>` }), legend);
+}
+
+export const MOOD_LABELS = ["Very low", "Low", "Okay", "Good", "Great"];
+export function empty(text) { return h("p", { class: "muted small" }, text); }

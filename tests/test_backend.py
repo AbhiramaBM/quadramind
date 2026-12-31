@@ -47,7 +47,7 @@ def test_users_cannot_see_each_other(client):
     tid = client.post("/api/companion/threads").json()["id"]
     client.post("/api/auth/logout")
     register(client, "b@example.com")
-    assert client.get("/api/journal").json() == []
+    assert client.get("/api/journal").json()["items"] == []
     assert client.get(f"/api/companion/threads/{tid}/messages").status_code == 404
 
 
@@ -75,7 +75,7 @@ def test_companion_streams_and_saves(user):
     text = "".join(e["t"] for e in ev if e["type"] == "token")
     assert "Exams are crushing me" in text          # reply depends on the input
     assert ev[-1]["type"] == "done"
-    msgs = user.get(f"/api/companion/threads/{tid}/messages").json()
+    msgs = user.get(f"/api/companion/threads/{tid}/messages").json()["messages"]
     assert [m["role"] for m in msgs] == ["user", "assistant"]
     assert user.get("/api/companion/threads").json()[0]["title"].startswith("Exams")
 
@@ -94,7 +94,7 @@ def test_chats_not_stored_when_saving_is_off(client):
     assert t["temporary"] and t["id"] < 0
     sse(client.post(f"/api/companion/threads/{t['id']}/messages", json={"content": "hello there"}))
     assert db.one("select count(*) n from messages")["n"] == 0
-    assert len(client.get(f"/api/companion/threads/{t['id']}/messages").json()) == 2
+    assert len(client.get(f"/api/companion/threads/{t['id']}/messages").json()["messages"]) == 2
 
 
 def test_ai_down_gives_clear_error(user, monkeypatch):
@@ -247,10 +247,9 @@ def test_mood_journal_progress(user):
     jid = user.post("/api/journal", json={"title": "t", "body": "today was ok"}).json()["id"]
     user.put(f"/api/journal/{jid}", json={"title": "t2", "body": "edited"})
     assert user.get(f"/api/journal/{jid}").json()["body"] == "edited"
-    p = user.get("/api/progress").json()
-    assert p["journal_entries"] == 1
+    assert user.get("/api/analytics?days=30").json()["totals"]["journal"] == 1
     user.delete(f"/api/journal/{jid}")
-    assert user.get("/api/journal").json() == []
+    assert user.get("/api/journal").json()["items"] == []
 
 
 def test_account_privacy_export_delete(user):
@@ -262,7 +261,7 @@ def test_account_privacy_export_delete(user):
     assert user.post("/api/account/password", json={"current": "nope", "new": "another long one"}).status_code == 400
     assert user.post("/api/account/password", json={"current": "correct horse", "new": "another long one"}).status_code == 200
     user.delete("/api/account/data")
-    assert user.get("/api/journal").json() == []
+    assert user.get("/api/journal").json()["items"] == []
     assert user.post("/api/account/delete", json={"password": "bad"}).status_code == 400
     assert user.post("/api/account/delete", json={"password": "another long one"}).status_code == 200
     assert db.one("select count(*) n from users")["n"] == 0
@@ -280,6 +279,9 @@ def test_voice_endpoints(user, monkeypatch):
     assert user.post("/api/voice/stt", files={"audio": ("a.webm", b"1234", "audio/webm")}).status_code == 501
 
 
-def test_health_reports_model(client, monkeypatch):
-    h = client.get("/api/health").json()
-    assert h["ai"]["up"] and h["ai"]["model_ready"]
+def test_status_and_health(client):
+    assert client.get("/api/health").json()["ok"] is True
+    assert client.get("/api/status").status_code == 401        # not for strangers
+    register(client)
+    s = client.get("/api/status").json()
+    assert s["ai"]["up"] and s["ai"]["model_ready"] and s["ai"]["model"]

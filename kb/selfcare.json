@@ -1,0 +1,438 @@
+[
+ {
+  "id": "breath_paced",
+  "title": "Slow paced breathing",
+  "category": "breathing",
+  "minutes": 5,
+  "why": "Slowing the out-breath is a common way to settle a racing body.",
+  "steps": [
+   "Sit comfortably and rest your hands in your lap.",
+   "Breathe in through the nose for about 4 counts.",
+   "Breathe out slowly through the mouth for about 6 counts.",
+   "Repeat for 5 minutes. If you feel dizzy, go back to normal breathing."
+  ],
+  "tags": [
+   "anxiety",
+   "stress",
+   "fear",
+   "anger"
+  ],
+  "kb_id": "cope_paced"
+ },
+ {
+  "id": "breath_box",
+  "title": "Box breathing",
+  "category": "breathing",
+  "minutes": 4,
+  "why": "An even count gives the mind a simple thing to follow.",
+  "steps": [
+   "Breathe in for 4 counts.",
+   "Hold for 4.",
+   "Breathe out for 4.",
+   "Hold for 4. Repeat 6 to 8 rounds."
+  ],
+  "tags": [
+   "anxiety",
+   "stress",
+   "fear"
+  ],
+  "kb_id": null
+ },
+ {
+  "id": "cold_water",
+  "title": "Cool water reset",
+  "category": "relaxation",
+  "minutes": 3,
+  "why": "Cool water on the face can take the edge off a surge of strong feeling.",
+  "steps": [
+   "Hold a cool (not icy) wet cloth against your cheeks and forehead for 30 seconds.",
+   "Breathe out slowly while you hold it.",
+   "Skip this if you have a heart condition or a doctor has told you to avoid it."
+  ],
+  "tags": [
+   "anger",
+   "anxiety",
+   "fear"
+  ],
+  "kb_id": "cope_tipp_temp"
+ },
+ {
+  "id": "grounding_54321",
+  "title": "5-4-3-2-1 grounding",
+  "category": "relaxation",
+  "minutes": 5,
+  "why": "Naming what you can sense pulls attention back to the present moment.",
+  "steps": [
+   "Name 5 things you can see.",
+   "Name 4 things you can touch.",
+   "Name 3 things you can hear.",
+   "Name 2 things you can smell.",
+   "Name 1 thing you can taste."
+  ],
+  "tags": [
+   "anxiety",
+   "fear",
+   "stress"
+  ],
+  "kb_id": null
+ },
+ {
+  "id": "stop_pause",
+  "title": "The STOP pause",
+  "category": "reflection",
+  "minutes": 2,
+  "why": "A short pause before reacting gives you room to choose.",
+  "steps": [
+   "Stop what you are doing.",
+   "Take one slow breath.",
+   "Observe: what am I feeling and thinking right now?",
+   "Proceed with one small thing that matches what matters to you."
+  ],
+  "tags": [
+   "anger",
+   "anxiety",
+   "stress"
+  ],
+  "kb_id": "cope_stop"
+ },
+ {
+  "id": "worry_time",
+  "title": "Worry window",
+  "category": "reflection",
+  "minutes": 15,
+  "why": "Setting a fixed time for worrying can stop it from spreading through the whole day.",
+  "steps": [
+   "Pick a 15 minute slot, not close to bedtime.",
+   "When a worry appears earlier, jot a few words down and tell yourself it has a time later.",
+   "In the slot, read the list. Mark what you can act on and plan one small step for it.",
+   "Let the rest go until tomorrow's slot."
+  ],
+  "tags": [
+   "anxiety",
+   "overthinking",
+   "sleep"
+  ],
+  "kb_id": "cope_worry_sleep"
+ },
+ {
+  "id": "thought_check",
+  "title": "Check a worrying thought",
+  "category": "reflection",
+  "minutes": 10,
+  "why": "Looking at the evidence for and against a thought often shows a fairer view.",
+  "steps": [
+   "Write the thought down in one sentence.",
+   "Write what supports it and what does not.",
+   "Write a more balanced version you could believe at least a little."
+  ],
+  "tags": [
+   "anxiety",
+   "sadness",
+   "guilt",
+   "low_confidence"
+  ],
+  "kb_id": "cope_reframe"
+ },
+ {
+  "id": "small_step",
+  "title": "One small doable step",
+  "category": "reflection",
+  "minutes": 10,
+  "why": "When energy is low, starting tiny is easier than waiting to feel ready.",
+  "steps": [
+   "Choose something that matters to you, such as washing a cup, a short walk or replying to one message.",
+   "Shrink it until it takes 5 minutes or less.",
+   "Do it, then notice how you feel. Stop there or continue if you want."
+  ],
+  "tags": [
+   "sadness",
+   "tiredness",
+   "low_mood",
+   "motivation"
+  ],
+  "kb_id": "cope_activation"
+ },
+ {
+  "id": "walk_short",
+  "title": "A 10 minute walk",
+  "category": "physical",
+  "minutes": 10,
+  "why": "Gentle movement and daylight can lift mood and ease tension.",
+  "steps": [
+   "Step outside if you can.",
+   "Walk at an easy pace and look around instead of at your phone.",
+   "Come back and note how your body feels."
+  ],
+  "tags": [
+   "sadness",
+   "stress",
+   "tiredness",
+   "anger",
+   "motivation"
+  ],
+  "kb_id": null
+ },
+ {
+  "id": "stretch_desk",
+  "title": "Desk stretch break",
+  "category": "study_break",
+  "minutes": 5,
+  "why": "Long sitting builds up tension in the neck and shoulders.",
+  "steps": [
+   "Roll your shoulders back 5 times.",
+   "Turn your head slowly side to side.",
+   "Stand and reach up, then touch toward your toes.",
+   "Drink some water."
+  ],
+  "tags": [
+   "stress",
+   "study",
+   "tiredness"
+  ],
+  "kb_id": null
+ },
+ {
+  "id": "pomodoro",
+  "title": "25 and 5 study rhythm",
+  "category": "study_break",
+  "minutes": 30,
+  "why": "Short focused blocks with real breaks make heavy work feel more manageable.",
+  "steps": [
+   "Choose one task and put your phone out of reach.",
+   "Work for 25 minutes.",
+   "Take a 5 minute break away from the screen.",
+   "After 4 rounds, take a longer break."
+  ],
+  "tags": [
+   "study",
+   "stress",
+   "motivation",
+   "overthinking"
+  ],
+  "kb_id": null
+ },
+ {
+  "id": "task_break",
+  "title": "Break a big task down",
+  "category": "study_break",
+  "minutes": 10,
+  "why": "A long vague task feels heavier than a list of small ones.",
+  "steps": [
+   "Write the task at the top of a page.",
+   "List the smallest next actions under it.",
+   "Circle just one to do first."
+  ],
+  "tags": [
+   "study",
+   "stress",
+   "overthinking",
+   "motivation"
+  ],
+  "kb_id": null
+ },
+ {
+  "id": "winddown",
+  "title": "Evening wind-down",
+  "category": "sleep",
+  "minutes": 30,
+  "why": "A regular quiet-down routine helps the body expect sleep.",
+  "steps": [
+   "Pick a fixed time to start winding down.",
+   "Dim the lights and put screens away.",
+   "Do something calm: a warm shower, light reading, soft music.",
+   "Go to bed when sleepy."
+  ],
+  "tags": [
+   "sleep",
+   "tiredness",
+   "anxiety"
+  ],
+  "kb_id": "cope_winddown"
+ },
+ {
+  "id": "wake_time",
+  "title": "Steady wake-up time",
+  "category": "sleep",
+  "minutes": 5,
+  "why": "A steady wake time anchors your body clock more than a steady bedtime does.",
+  "steps": [
+   "Choose a wake-up time you can keep every day, including weekends.",
+   "Get daylight within an hour of waking.",
+   "Keep naps short and before mid-afternoon."
+  ],
+  "tags": [
+   "sleep",
+   "tiredness",
+   "low_mood"
+  ],
+  "kb_id": "cope_stimulus"
+ },
+ {
+  "id": "body_scan",
+  "title": "Body scan",
+  "category": "relaxation",
+  "minutes": 10,
+  "why": "Noticing each part of the body in turn eases tension and quiets the mind.",
+  "steps": [
+   "Lie down or sit comfortably.",
+   "Move your attention slowly from your feet up to your head.",
+   "Where you find tightness, breathe toward it and let it soften a little."
+  ],
+  "tags": [
+   "stress",
+   "sleep",
+   "anxiety",
+   "tiredness"
+  ],
+  "kb_id": null
+ },
+ {
+  "id": "self_soothe",
+  "title": "Comfort kit for the senses",
+  "category": "relaxation",
+  "minutes": 10,
+  "why": "Small comforting sensations can calm a hard moment.",
+  "steps": [
+   "Pick one thing for each sense: a smell, a sound, something to touch or hold, a taste, something nice to look at.",
+   "Spend a few minutes with them, one at a time."
+  ],
+  "tags": [
+   "sadness",
+   "stress",
+   "anxiety",
+   "loneliness"
+  ],
+  "kb_id": "cope_selfsoothe"
+ },
+ {
+  "id": "journal_three",
+  "title": "Three lines of journaling",
+  "category": "journaling",
+  "minutes": 5,
+  "why": "Putting a feeling into words can make it easier to carry.",
+  "steps": [
+   "Write what happened today in one line.",
+   "Write how you felt about it.",
+   "Write one thing you need or would like tomorrow."
+  ],
+  "tags": [
+   "sadness",
+   "stress",
+   "anxiety",
+   "guilt",
+   "overthinking"
+  ],
+  "kb_id": null
+ },
+ {
+  "id": "journal_unsent",
+  "title": "Unsent letter",
+  "category": "journaling",
+  "minutes": 15,
+  "why": "Saying everything on paper, without sending it, can release pent-up feeling.",
+  "steps": [
+   "Write to the person or situation as if they would read it.",
+   "Say what you wish they knew and what you needed.",
+   "Keep it or tear it up. You do not need to send it."
+  ],
+  "tags": [
+   "anger",
+   "sadness",
+   "loneliness",
+   "guilt",
+   "relationship"
+  ],
+  "kb_id": null
+ },
+ {
+  "id": "gratitude_small",
+  "title": "Three small good things",
+  "category": "journaling",
+  "minutes": 5,
+  "why": "Looking for small good moments trains attention to notice more of them.",
+  "steps": [
+   "Write 3 things that went okay today, however small.",
+   "Next to each, note why it happened or who helped."
+  ],
+  "tags": [
+   "sadness",
+   "low_mood",
+   "stress",
+   "joy"
+  ],
+  "kb_id": null
+ },
+ {
+  "id": "reach_out",
+  "title": "Reach out to one person",
+  "category": "reflection",
+  "minutes": 10,
+  "why": "Connection helps most when it is small and easy to start.",
+  "steps": [
+   "Think of one person who is kind and safe for you.",
+   "Send a short message or call, even just to say hello.",
+   "You do not have to explain everything."
+  ],
+  "tags": [
+   "loneliness",
+   "sadness",
+   "social"
+  ],
+  "kb_id": null
+ },
+ {
+  "id": "kind_words",
+  "title": "Speak to yourself like a friend",
+  "category": "reflection",
+  "minutes": 5,
+  "why": "Many people are harsher with themselves than with others.",
+  "steps": [
+   "Think of what you would tell a friend in your situation.",
+   "Say or write the same to yourself, in the same tone."
+  ],
+  "tags": [
+   "guilt",
+   "low_confidence",
+   "sadness"
+  ],
+  "kb_id": null
+ },
+ {
+  "id": "strengths_list",
+  "title": "List what you handled before",
+  "category": "reflection",
+  "minutes": 10,
+  "why": "Remembering what you have already coped with supports confidence.",
+  "steps": [
+   "Write 3 hard moments you got through.",
+   "For each, write what you did or who helped.",
+   "Note one of those skills you can use now."
+  ],
+  "tags": [
+   "low_confidence",
+   "study",
+   "anxiety",
+   "motivation"
+  ],
+  "kb_id": null
+ },
+ {
+  "id": "music_move",
+  "title": "Music and movement",
+  "category": "physical",
+  "minutes": 10,
+  "why": "Moving to music is an easy way to shift energy.",
+  "steps": [
+   "Pick songs you like.",
+   "Move or dance in any way that feels good, even just swaying.",
+   "Finish with three slow breaths."
+  ],
+  "tags": [
+   "sadness",
+   "tiredness",
+   "motivation",
+   "anger"
+  ],
+  "kb_id": null
+ }
+]

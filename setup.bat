@@ -8,6 +8,7 @@ pip install -r requirements.txt || exit /b 1
 echo.
 set /p VOICE=Install local speech-to-text (faster-whisper, downloads a model on first use)? [y/N]: 
 if /i "%VOICE%"=="y" pip install -r requirements-voice.txt
+if not exist .env copy .env.example .env >nul
 echo.
 echo Setup done. Next: install Ollama from https://ollama.com, then run:  ollama pull gemma3:4b
 echo Then start the app with run.bat

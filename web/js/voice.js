@@ -18,6 +18,8 @@ export function scriptLang(text) {
 }
 
 export const voiceInfo = { stt: false, loaded: false };
+// set from the signed-in profile (see app.js and settings)
+export const voicePrefs = { rate: 1, name: "" };
 export async function loadVoiceInfo() {
   try { voiceInfo.stt = (await api("/api/voice/status")).stt; } catch (_) { voiceInfo.stt = false; }
   voiceInfo.loaded = true;
@@ -28,9 +30,15 @@ const synth = "speechSynthesis" in window ? window.speechSynthesis : null;
 export const tts = {
   supported: !!synth,
   state: "idle",
+  voicesFor(code) {
+    if (!synth) return [];
+    return synth.getVoices().filter((v) => v.lang.toLowerCase().startsWith(code || "en"));
+  },
   voiceFor(code) {
     if (!synth) return null;
     const vs = synth.getVoices();
+    const chosen = voicePrefs.name && vs.find((v) => v.name === voicePrefs.name && v.lang.toLowerCase().startsWith(code));
+    if (chosen) return chosen;
     return vs.find((v) => v.lang.toLowerCase() === (LOCALE[code] || "").toLowerCase()) || vs.find((v) => v.lang.toLowerCase().startsWith(code)) || null;
   },
   speak(text, code, onState) {
@@ -48,6 +56,7 @@ export const tts = {
       const u = new SpeechSynthesisUtterance(p.trim());
       if (voice) u.voice = voice;
       u.lang = LOCALE[lang] || "en-IN";
+      u.rate = voicePrefs.rate || 1;
       if (i === parts.length - 1) { u.onend = () => set("idle"); u.onerror = () => set("idle"); }
       synth.speak(u);
     });

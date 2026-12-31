@@ -1,16 +1,18 @@
 import re
 import time
 import unicodedata
-from datetime import datetime
+from datetime import date, datetime, timedelta
 
 from fastapi import HTTPException
 
 import db
-from ai import lang as L, ollama, prompts
-from engine import kb, safety
+from ai import nlp, lang as L, ollama, prompts
+from engine import kb, safety, selfcare
 from . import flow
 
-SECTIONS = ["main_concerns", "emotional_patterns", "contributing_factors", "behavioural_observations", "strengths"]
+SECTIONS = ["main_concerns", "emotional_patterns", "contributing_factors", "behavioural_observations", "strengths", "areas_for_attention"]
+CATEGORIES = ["Stress", "Anxiety-related symptoms", "Sleep quality", "Emotional wellbeing", "Academic pressure",
+              "Social and relationship difficulties", "Self-confidence", "General mood"]
 LEVELS = ["not_indicated", "consider", "recommended"]
 DOMAIN_WORDS = {"phq9": "low mood depressed", "gad7": "anxiety worry anxious", "pss10": "stress overwhelmed deadline pressure", "isi": "sleep insomnia"}
 HELP_TEXT = {
@@ -75,6 +77,29 @@ def lang_phrase(state):
     return "the same language and style the person used in their answers (romanized if they typed in Latin letters)"
 
 
+def consistency(state, results, user):
+    """Plain comparisons between things the person reported. They are shown as notes, never used to override anything."""
+    notes = []
+    sents = [a["sentiment"] for a in (nlp.analyze(t["answer"]) for t in state["turns"] if not t["skipped"]) if a["supported"] and a["sentiment"] is not None]
+    high = [r for r in results if r["tier"] >= 2]
+    if len(sents) >= 3:
+        avg = sum(sents) / len(sents)
+        if avg >= 0.3 and high:
+            notes.append("Your written answers sounded mostly positive, while your " + " and ".join(r["name"] for r in high) +
+                         " answers fell in a higher band. Both are shown as you gave them. It may help to think about which feels closer to your recent weeks.")
+        if avg <= -0.3 and results and not any(r["tier"] >= 1 for r in results):
+            notes.append("Your written answers sounded heavy, while your questionnaire answers fell in the lowest bands. Questionnaires only cover set topics and a set time window, so they can miss what you wrote about.")
+    since = (date.today() - timedelta(days=7)).isoformat()
+    moods = [m["mood"] for m in db.many("select mood from moods where user_id=? and day>=?", (user["id"], since))]
+    if len(moods) >= 3:
+        avg = sum(moods) / len(moods)
+        if avg >= 4 and high:
+            notes.append(f"Your mood check-ins this past week averaged {avg:.1f} out of 5, which is higher than the questionnaire bands might suggest.")
+        if avg <= 2 and results and not any(r["tier"] >= 1 for r in results):
+            notes.append(f"Your mood check-ins this past week averaged {avg:.1f} out of 5, which is lower than the questionnaire bands might suggest.")
+    return notes
+
+
 async def build(user, aid):
     status, state = flow.load(user["id"], aid)
     if status not in ("screening",):
@@ -126,6 +151,12 @@ async def build(user, aid):
         except ollama.AIUnavailable:
             summary = ""
 
+    steps = [{"text": str(r["text"]).strip()} for r in (raw.get("next_steps") or []) if isinstance(r, dict) and str(r.get("text", "")).strip()][:3]
+    entry = state["entry"]
+    category = entry["value"] if entry["kind"] == "category" else (raw.get("category") if raw.get("category") in CATEGORIES else "Not classified")
+    picks = selfcare.for_report(category, state["emotions"], scores)
+    notes = consistency(state, results, user)
+
     scale_level, reasons = safety.from_scales(results)
     level = max(scale_level, state["risk"], key=lambda x: flow.ORDER[x])
     if level == "crisis" and not reasons:
@@ -150,11 +181,16 @@ async def build(user, aid):
         "sections": sections,
         "coping": coping,
         "recommendations": recs,
+        "next_steps": steps,
+        "selfcare": picks,
+        "category": category,
+        "questions": [{"n": q["n"], "question": q["question"], "answer": q["answer"], "skipped": q["skipped"]} for q in state["turns"]],
         "professional_help": {"level": final, "text": text},
         "scores": scores,
         "safety": safety.banner(level, reasons),
         "checks": {"answered": flow.answered(state), "skipped": len(state["turns"]) - flow.answered(state),
-                   "findings_removed": dropped, "scales_skipped": not results},
+                   "findings_removed": dropped, "scales_skipped": not results,
+                   "consistency": notes, "relevance_unchecked": state.get("unchecked", 0)},
         "disclaimer": DISCLAIMER,
         "saved": False,
         "id": None,

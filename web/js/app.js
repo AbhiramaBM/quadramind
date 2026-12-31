@@ -1,17 +1,22 @@
 import { api, events } from "./api.js";
 import { route, match, go, current } from "./router.js";
-import { h, icon } from "./ui.js";
-import { loadVoiceInfo, tts } from "./voice.js";
+import { h, icon, toast } from "./ui.js";
+import { loadVoiceInfo, tts, voicePrefs } from "./voice.js";
 import { loginView, registerView } from "./views/auth.js";
-import { homeView } from "./views/home.js";
+import { dashboardView } from "./views/dashboard.js";
 import { companionView } from "./views/companion.js";
 import { assessHome, assessRun, screeningView, scaleView } from "./views/assess.js";
 import { reportView } from "./views/report.js";
-import { wellbeingView } from "./views/wellbeing.js";
-import { historyView } from "./views/history.js";
+import { moodView } from "./views/mood.js";
+import { journalView } from "./views/journal.js";
+import { analyticsView } from "./views/analytics.js";
+import { assessmentsView, reportsView, compareView } from "./views/reports.js";
+import { selfcareView } from "./views/selfcare.js";
 import { settingsView } from "./views/settings.js";
+import { helpView } from "./views/help.js";
+import { healthView } from "./views/health.js";
 
-export const app = { user: null, health: null, lastReport: null };
+export const app = { user: null, status: null };
 const root = document.getElementById("app");
 
 export function setTheme(t) {
@@ -19,35 +24,69 @@ export function setTheme(t) {
   try { localStorage.setItem("qm_theme", t); } catch (_) {}
 }
 
+export function setUser(u) {
+  app.user = u;
+  if (u) { voicePrefs.rate = u.voice_rate || 1; voicePrefs.name = u.voice_name || ""; }
+}
+
 route("/login", loginView, { public: true });
 route("/register", registerView, { public: true });
-route("/", homeView);
+route("/", dashboardView);
 route("/companion", companionView);
 route("/companion/:id", companionView);
 route("/assess", assessHome);
 route("/assess/:id", assessRun);
 route("/assess/:id/screening", screeningView);
 route("/assess/:id/scale/:sid", scaleView);
+route("/mood", moodView);
+route("/journal", journalView);
+route("/analytics", analyticsView);
+route("/history", assessmentsView);
+route("/reports", reportsView);
+route("/compare/:a/:b", compareView);
 route("/report/:id", reportView);
-route("/wellbeing", wellbeingView);
-route("/wellbeing/:tab", wellbeingView);
-route("/history", historyView);
+route("/selfcare", selfcareView);
 route("/settings", settingsView);
+route("/help", helpView);
+route("/health", healthView);
 
+// [path, icon, label, shown in the phone bar]
 const NAV = [
-  ["/", "home", "Home"], ["/companion", "chat", "Companion"], ["/assess", "clip", "Assessment"],
-  ["/wellbeing", "heart", "Wellbeing"], ["/history", "clock", "History"], ["/settings", "gear", "Settings"],
+  ["/", "home", "Dashboard", true], ["/companion", "chat", "AI Companion", true], ["/assess", "clip", "Assessment", true],
+  ["/mood", "heart", "Mood Tracker", true], ["/journal", "book", "Personal Journal", false], ["/analytics", "chart", "Progress Analytics", false],
+  ["/history", "clock", "Assessment History", false], ["/reports", "list", "Saved Reports", false], ["/selfcare", "leaf", "Self-care", false],
+  ["/settings", "gear", "Settings", false], ["/help", "shield", "Help and Safety", false],
 ];
+
+function navItems() {
+  const items = [...NAV];
+  if (app.user && app.user.is_admin) items.push(["/health", "cpu", "System Health", false]);
+  return items;
+}
+
+const active = (p, path) => (p === "/" ? path === "/" : path === p || path.startsWith(p + "/"));
+
+function openMore(path) {
+  const sheet = h("div", { class: "sheet", onclick: (e) => { if (e.target === sheet) sheet.remove(); } },
+    h("div", {}, navItems().filter((n) => !n[3]).map(([p, ic, label]) => h("a", { href: "#" + p, onclick: () => sheet.remove() }, icon(ic, 20), label)),
+      h("a", { href: "#", onclick: (e) => { e.preventDefault(); sheet.remove(); toggleTheme(); } }, icon("moon", 20), "Switch light or dark theme")));
+  document.body.append(sheet);
+}
+
+function toggleTheme() {
+  setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+  render();
+}
 
 function shell(content, path) {
   const dark = document.documentElement.dataset.theme === "dark";
-  const themeBtn = h("button", { class: "btn ghost sm", type: "button", onclick: () => { setTheme(dark ? "light" : "dark"); render(); } },
-    icon(dark ? "sun" : "moon", 16), dark ? "Light mode" : "Dark mode");
+  const themeBtn = h("button", { class: "btn ghost sm", type: "button", onclick: toggleTheme }, icon(dark ? "sun" : "moon", 16), dark ? "Light mode" : "Dark mode");
   const nav = h("nav", { class: "nav", "aria-label": "Main" },
-    NAV.map(([p, ic, label]) => h("a", { href: "#" + p, class: (p === "/" ? path === "/" : path.startsWith(p)) ? "on" : "" }, icon(ic, 20), label)));
+    navItems().map(([p, ic, label, bar]) => h("a", { href: "#" + p, class: (active(p, path) ? "on " : "") + (bar ? "" : "extra"), title: label }, icon(ic, 20), label)),
+    h("button", { class: "more", type: "button", onclick: () => openMore(path), "aria-label": "More pages" }, icon("more", 20), "More"));
   return h("div", { class: "shell" },
     h("aside", { class: "side" }, h("div", { class: "brand" }, h("span", { class: "mark" }, icon("logo", 18)), "QuadraMind"), nav,
-      h("div", { class: "foot" }, themeBtn, h("span", { class: "tiny muted", style: { padding: "0 10px" } }, app.user ? app.user.email : ""))),
+      h("div", { class: "foot" }, themeBtn, h("span", { class: "tiny muted", style: { padding: "0 10px", wordBreak: "break-all" } }, app.user ? app.user.email : ""))),
     h("main", { class: "main" }, content));
 }
 
@@ -60,22 +99,44 @@ export async function render() {
   if (!app.user && !m.r.public) return go("/login");
   if (app.user && m.r.public) return go("/");
   const view = h("div", { class: "view" });
-  const page = m.r.public ? view : shell(view, path);
-  root.replaceChildren(page);
+  root.replaceChildren(m.r.public ? view : shell(view, path));
   try {
     await m.r.handler(view, m.params);
   } catch (e) {
-    if (my === token && e.status !== 401) view.replaceChildren(h("div", { class: "notice" }, e.message || "Something went wrong."));
+    if (my === token && e.status !== 401) view.replaceChildren(h("div", { class: "notice", role: "alert" }, e.message || "Something went wrong."));
   }
   if (my === token) window.scrollTo(0, 0);
 }
 
-events.addEventListener("signed-out", () => { app.user = null; go("/login"); });
+export async function refreshStatus() {
+  try { app.status = await api("/api/status"); } catch (_) { app.status = null; }
+  return app.status;
+}
+
+// daily check-in reminder. Works only while QuadraMind is open in a browser tab.
+let lastReminder = "";
+async function reminderTick() {
+  const u = app.user;
+  if (!u || !u.reminder_time) return;
+  const now = new Date();
+  const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  const day = now.toDateString();
+  if (hhmm < u.reminder_time || lastReminder === day) return;
+  lastReminder = day;
+  try {
+    const todayRow = (await api("/api/dashboard")).today;
+    if (todayRow) return;
+  } catch (_) { return; }
+  toast("A gentle reminder: you have not checked in today.");
+  if ("Notification" in window && Notification.permission === "granted") new Notification("QuadraMind", { body: "How are you feeling today?" });
+}
+
+events.addEventListener("signed-out", () => { setUser(null); go("/login"); });
 window.addEventListener("hashchange", render);
 
 (async function boot() {
-  try { app.user = await api("/api/auth/me"); } catch (_) { app.user = null; }
-  if (app.user) { loadVoiceInfo(); }
-  try { app.health = await api("/api/health"); } catch (_) { app.health = null; }
+  try { setUser(await api("/api/auth/me")); } catch (_) { setUser(null); }
+  if (app.user) { loadVoiceInfo(); await refreshStatus(); }
   render();
+  setInterval(reminderTick, 60000);
 })();

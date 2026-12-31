@@ -1,6 +1,7 @@
 import json
+import re
 import time
-from typing import Optional
+from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import JSONResponse
@@ -10,6 +11,7 @@ import auth
 import db
 from ai import lang as L
 from auth import current_user
+from engine import selfcare
 
 router = APIRouter(prefix="/api/account")
 
@@ -20,6 +22,10 @@ class ProfileIn(BaseModel):
     save_chats: Optional[bool] = None
     save_reports: Optional[bool] = None
     read_aloud: Optional[bool] = None
+    interests: Optional[List[str]] = None
+    reminder_time: Optional[str] = None
+    voice_rate: Optional[float] = Field(default=None, ge=0.5, le=1.6)
+    voice_name: Optional[str] = Field(default=None, max_length=120)
 
 
 class PasswordIn(BaseModel):
@@ -49,6 +55,16 @@ def update(p: ProfileIn, u=Depends(current_user)):
         v = getattr(p, k)
         if v is not None:
             fields.append(f"{k}=?"); vals.append(int(v))
+    if p.interests is not None:
+        fields.append("interests=?"); vals.append(",".join(x for x in p.interests if x in selfcare.CATEGORIES))
+    if p.reminder_time is not None:
+        if p.reminder_time and not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", p.reminder_time):
+            raise HTTPException(400, "Reminder time should look like 20:30.")
+        fields.append("reminder_time=?"); vals.append(p.reminder_time)
+    if p.voice_rate is not None:
+        fields.append("voice_rate=?"); vals.append(p.voice_rate)
+    if p.voice_name is not None:
+        fields.append("voice_name=?"); vals.append(p.voice_name)
     if fields:
         db.run(f"update users set {', '.join(fields)} where id=?", (*vals, u["id"]))
     return auth.public(db.one("select * from users where id=?", (u["id"],)))
@@ -73,14 +89,15 @@ def export(u=Depends(current_user)):
         "profile": auth.public(u),
         "chats": threads,
         "reports": [json.loads(r["content"]) for r in db.many("select content from reports where user_id=?", (uid,))],
-        "mood": db.many("select day, mood, energy, sleep, tags, note from moods where user_id=?", (uid,)),
-        "journal": db.many("select created, title, body, mood from journal where user_id=?", (uid,)),
+        "mood": db.many("select day, mood, intensity, energy, sleep, tags, note from moods where user_id=?", (uid,)),
+        "journal": db.many("select created, title, body, mood, tags, private from journal where user_id=?", (uid,)),
+        "selfcare": db.many("select activity_id, done_at, note from selfcare_log where user_id=?", (uid,)),
     }
     return JSONResponse(data, headers={"Content-Disposition": "attachment; filename=quadraminds-export.json"})
 
 
 def wipe_content(uid):
-    for t in ("threads", "assessments", "reports", "moods", "journal"):
+    for t in ("threads", "assessments", "reports", "moods", "journal", "selfcare_log"):
         db.run(f"delete from {t} where user_id=?", (uid,))
 
 

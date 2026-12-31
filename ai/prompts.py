@@ -16,7 +16,17 @@ What you never do:
 - Never invent facts about the person's life. Use only what they told you in this conversation.
 - If the person talks about hurting themselves or ending their life: answer with care, say you are glad they told you, ask directly whether they are safe right now, encourage them to reach someone they trust or a helpline, and mention that help numbers are on their screen. Never give methods.
 - If something needs a professional, say so kindly.
-{name_line}"""
+{name_line}{mode_line}{hint_line}{memory_line}"""
+
+MODES = {
+    "general": "",
+    "stress": "Focus for this chat: stress. Help the person see what is piling up, what is in their control, and one small way to ease the load.",
+    "anxiety": "Focus for this chat: anxious feelings and worry. Stay calm and steady. Help them notice what the worry is about and separate what is likely from what is only feared.",
+    "relationship": "Focus for this chat: relationships (family, friends, partner). Listen to every side the person describes without taking sides or judging anyone. Help them name what they need and how they might say it.",
+    "motivation": "Focus for this chat: motivation and self-confidence. Be encouraging without empty slogans. Look for what they have already managed and for very small next steps.",
+    "academic": "Focus for this chat: academic pressure. Treat exams, marks and expectations as real pressures. Help with planning, breaks and perspective, not just reassurance.",
+    "reflection": "Focus for this chat: personal reflection. Ask open, curious questions that help the person understand their own patterns and values. Do not hurry to advice.",
+}
 
 NEXT_Q = """TASK: next_question
 You run a gentle one-question-at-a-time conversation for QuadraMind, a psychological self-reflection tool. It is not a diagnosis. You get the person's starting point and the conversation so far, and you write the next question.
@@ -64,14 +74,18 @@ Sections (each is a list, it is fine for a list to be empty if the answers do no
 - contributing_factors: situations or circumstances they linked to the problem
 - behavioural_observations: things they do or avoid
 - strengths: real strengths or helpful things they described
+- areas_for_attention: things in their own words that may be worth paying attention to (never a diagnosis)
 Also:
+- category: the one best fit from exactly this list: "Stress", "Anxiety-related symptoms", "Sleep quality", "Emotional wellbeing", "Academic pressure", "Social and relationship difficulties", "Self-confidence", "General mood"
+- next_steps: 2 or 3 recommended next steps, "text" only (for example talking to someone they trust, tracking their mood, or seeing a professional when that fits)
 - coping_strategies: 2 to 4 practical steps. You are given reference passages with ids. When a step is based on one, set "kb_id" to that id, otherwise set it to null. Each step has "text" and "why" (why it suits what they said).
 - wellbeing_recommendations: 2 to 4 gentle everyday suggestions, "text" only.
 - professional_help: {{"level": "not_indicated" | "consider" | "recommended", "text": "..."}}. Use wording that is cautious and never alarming.
 
 Return JSON only:
 {{"main_concerns": [{{"text": "...", "evidence": [{{"turn": 1, "quote": "..."}}]}}],
- "emotional_patterns": [...], "contributing_factors": [...], "behavioural_observations": [...], "strengths": [...],
+ "emotional_patterns": [...], "contributing_factors": [...], "behavioural_observations": [...], "strengths": [...], "areas_for_attention": [...],
+ "category": "Stress", "next_steps": [{{"text": "..."}}],
  "coping_strategies": [{{"text": "...", "why": "...", "kb_id": null}}],
  "wellbeing_recommendations": [{{"text": "..."}}],
  "professional_help": {{"level": "consider", "text": "..."}}}}"""
@@ -81,12 +95,29 @@ Write a short, gentle overview (3 to 4 sentences) of a personal reflection repor
 Return JSON only: {{"summary": "..."}}"""
 
 
+JOURNAL = """TASK: journal_analysis
+You help a person look back over their own private journal entries. This is reflection, not diagnosis: never name a disorder.
+
+You get entries numbered E1, E2, ... Write in {lang_name}.
+Return JSON only:
+{{"summary": "3 to 4 gentle sentences about what the entries are mostly about, using only what is written",
+ "themes": [{{"text": "a recurring theme", "entry": 1, "quote": "exact words from that entry, at least 4 characters"}}],
+ "patterns": [{{"text": "an emotional pattern you can see across entries", "entry": 1, "quote": "exact words from that entry"}}],
+ "questions": ["2 to 4 open reflective questions the person might think about, based on their own words"]}}
+Every theme and pattern needs a word for word quote from the entry number you give, or it will be deleted. If there is too little to say, return fewer items or empty lists. Do not invent anything."""
+
+
 def name_line(name):
     return f"\nThe person's name is {name}. Use it sparingly." if name else ""
 
 
-def companion_messages(history, lang_rule, name):
-    sys = COMPANION.format(lang_rule=lang_rule, name_line=name_line(name))
+def companion_messages(history, lang_rule, name, mode="general", hint="", memory=""):
+    focus = MODES.get(mode, "")
+    sys = COMPANION.format(
+        lang_rule=lang_rule, name_line=name_line(name),
+        mode_line=("\n" + focus) if focus else "",
+        hint_line=("\n" + hint) if hint else "",
+        memory_line=("\n" + memory) if memory else "")
     return [{"role": "system", "content": sys}] + history
 
 
@@ -109,7 +140,7 @@ def instruments_messages(entry, turns, lang_name):
             {"role": "user", "content": transcript_block(entry, turns)}]
 
 
-def report_items_messages(entry, turns, lang_name, scores, passages):
+def report_items_messages(entry, turns, lang_name, scores, passages, retry_note=""):
     ref = "\n".join(f"[{p['id']}] {p['title']}: {p['text']}" for p in passages) or "(none available)"
     sc = "\n".join(f"{s['name']}: {s['total']}/{s['max']} ({s['band']})" for s in scores) or "(no questionnaires were completed)"
     user = f"{transcript_block(entry, [t for t in turns])}\n\nQUESTIONNAIRE RESULTS (computed by the app, do not recalculate):\n{sc}\n\nREFERENCE PASSAGES for coping steps:\n{ref}"
@@ -119,3 +150,8 @@ def report_items_messages(entry, turns, lang_name, scores, passages):
 def report_summary_messages(points, lang_name):
     return [{"role": "system", "content": REPORT_SUMMARY.format(lang_name=lang_name)},
             {"role": "user", "content": "Verified points:\n" + "\n".join(f"- {p}" for p in points)}]
+
+
+def journal_messages(entries, lang_name):
+    body = "\n\n".join(f"E{i}: ({e['date']}) {e['text']}" for i, e in enumerate(entries, 1))
+    return [{"role": "system", "content": JOURNAL.format(lang_name=lang_name)}, {"role": "user", "content": body}]

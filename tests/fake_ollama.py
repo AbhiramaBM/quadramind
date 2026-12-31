@@ -26,6 +26,18 @@ def _answers(text):
     return re.findall(r"^A(\d+): (.*)$", text, flags=re.M)
 
 
+STEMS = [
+    "You mentioned “{last}”. How often does that happen in a week?",
+    "When {last} comes up, what do you usually do about it?",
+    "Who around you knows how this has been going?",
+    "How has your sleep been since this started?",
+    "What tends to set off the heaviest moments?",
+    "Looking back, what has helped even a little?",
+    "How is this affecting your studies or work lately?",
+    "What would a slightly better week look like for you?",
+]
+
+
 def reply(task, msgs):
     user = msgs[-1]["content"]
     if task == "companion":
@@ -44,7 +56,7 @@ def reply(task, msgs):
             "coverage": {k: cov for k in ("what", "when", "impact", "triggers", "coping", "support")},
             "risk": "crisis" if "marker-crisis" in last else "none",
             "enough": n >= 5,
-            "next": {"question": f"Follow-up {n + 1}: you mentioned “{last[:30]}”. How often does that happen?",
+            "next": {"question": STEMS[n % len(STEMS)].format(last=last[:30]) + f" (about “{last[:30]}”)",
                      "type": kind, "options": ["Rarely", "Sometimes", "Often", "Almost daily"] if kind == "choice" else []},
         })
     if task == "suggest_instruments":
@@ -62,9 +74,17 @@ def reply(task, msgs):
             "behavioural_observations": [], "strengths": [{"text": "You reached out.", "evidence": [{"turn": 0, "quote": re.search(r"START \(\w+\): (.{1,8})", user).group(1)}]}],
             "coping_strategies": [{"text": "Try a short breathing pause.", "why": "You mentioned pressure.", "kb_id": kb[0] if kb else None},
                                   {"text": "Invented source step.", "why": "x", "kb_id": "not_in_reference"}],
+            "areas_for_attention": [{"text": "Sleep seems affected.", "evidence": [{"turn": int(real[0][0]), "quote": real[0][1][:12]}]}],
+            "category": "Stress", "next_steps": [{"text": "Talk to someone you trust."}],
             "wellbeing_recommendations": [{"text": "Keep a steady wake-up time."}],
             "professional_help": {"level": "not_indicated", "text": "No need right now."},
         })
+    if task == "journal_analysis":
+        es = re.findall(r"^E(\d+): \(.*?\) (.*)$", user, flags=re.M)
+        n, txt = es[0]
+        return json.dumps({"summary": "The entries are mostly about work.",
+                           "themes": [{"text": "Work pressure", "entry": int(n), "quote": txt[:12]}, {"text": "Invented", "entry": 1, "quote": "never written anywhere"}],
+                           "patterns": [], "questions": ["What would help most this week?"]})
     if task == "report_summary":
         return json.dumps({"summary": "A short overview of the verified points."})
     return "{}"

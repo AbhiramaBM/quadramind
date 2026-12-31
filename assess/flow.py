@@ -1,11 +1,13 @@
+import difflib
 import json
+import re
 import time
 
 from fastapi import HTTPException
 
 import config
 import db
-from ai import lang as L, ollama, prompts, risk
+from ai import lang as L, nlp, ollama, prompts, risk
 from engine import kb, safety, scales as sc
 
 DIMS = ["what", "when", "impact", "triggers", "coping", "support"]
@@ -87,9 +89,62 @@ def _merge(state, raw):
     return pending
 
 
+DIAGNOSTIC = re.compile(r"\b(do you have|are you suffering from|diagnos\w*|bipolar|schizophren\w*|ptsd|ocd|adhd|borderline personality|clinical depression)\b", re.I)
+DIMENSION_CUES = re.compile(r"\b(how (long|often|much|many)|when|who|what (usually|do you do|helps?)|support|sleep|affect\w*|impact|trigger\w*)\b", re.I)
+WORD = re.compile(r"[a-z]{4,}")
+
+
+def _words(s):
+    return set(WORD.findall(s.lower())) - nlp.STOP
+
+
+def _same(a, b):
+    na, nb = re.sub(r"[^\w\s]", "", a.lower()), re.sub(r"[^\w\s]", "", b.lower())
+    wa, wb = set(na.split()), set(nb.split())
+    jac = len(wa & wb) / max(1, len(wa | wb))
+    return difflib.SequenceMatcher(None, na, nb).ratio() >= 0.85 or jac >= 0.75
+
+
+def _problem(state, nxt, asked):
+    """Checks on the model's proposed question. Returns (reason, hard) or (None, False). Structural checks only: they do not understand meaning."""
+    q = str((nxt or {}).get("question", "")).strip()
+    if not 8 <= len(q) <= 300:
+        return "it was empty or the wrong length", True
+    if q.count("?") + q.count("\uff1f") > 2:
+        return "it asked several things at once", True
+    if DIAGNOSTIC.search(q):
+        return "it used diagnostic wording", True
+    if any(_same(q, a) for a in asked):
+        return "it repeated an earlier question", "dup"
+    last = next((t["answer"] for t in reversed(state["turns"]) if not t["skipped"]), state["entry"]["value"])
+    if L.detect(q)["script"] == "latin" and L.detect(last)["script"] == "latin" and not DIMENSION_CUES.search(q):
+        anchors = _words(state["entry"]["value"]) | _words(last) | {w for th in state["themes"] for w in _words(th)}
+        if anchors and not (_words(q) & anchors):
+            return "it did not connect to what the person said", "soft"
+    return None, False
+
+
 async def ask_next(state, pref):
-    msgs = prompts.next_question_messages(state["entry"], state["turns"], L.rule(state["lang"], pref), state["coverage"])
-    raw = await ollama.chat_json(msgs, temperature=0.6)
+    """Returns the next pending question, or None when the model can only repeat itself and there is enough to go on."""
+    asked = [t["question"] for t in state["turns"]]
+    base = prompts.next_question_messages(state["entry"], state["turns"], L.rule(state["lang"], pref), state["coverage"])
+    note, reason, kind, raw = "", None, False, None
+    for attempt in range(2):
+        msgs = base + ([{"role": "user", "content": note}] if note else [])
+        raw = await ollama.chat_json(msgs, temperature=0.6 if attempt == 0 else 0.85)
+        reason, kind = _problem(state, raw.get("next"), asked)
+        if not reason:
+            break
+        note = (f"That question was not accepted because {reason}. Write a different single question that follows from the person's "
+                "last answer and has not been asked before. Return the same JSON format.")
+    if reason:
+        if kind == "soft":
+            state["unchecked"] = state.get("unchecked", 0) + 1
+        elif kind == "dup" and answered(state) >= config.MIN_QUESTIONS:
+            return None
+        else:
+            db.log_error("assessment", "question_rejected", reason)
+            raise ollama.AIUnavailable("The model could not write a good next question. Try again, or choose a larger model.", "bad_json")
     return _merge(state, raw)
 
 
@@ -141,7 +196,7 @@ async def answer(user, aid, text, kind, pref):
         state["pending"], new_status = None, "screening"
     else:
         state["pending"] = await ask_next(state, pref)
-        if _done(state):
+        if state["pending"] is None or _done(state):
             state["pending"], new_status = None, "screening"
         else:
             new_status = "active"

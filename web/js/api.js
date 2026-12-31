@@ -32,11 +32,11 @@ export async function api(path, { method = "GET", body, form } = {}) {
   return parse(res);
 }
 
-export async function stream(path, body, onEvent) {
+export async function stream(path, body, onEvent, signal) {
   let res;
   try {
-    res = await fetch(path, { method: "POST", headers: { "X-QM": "1", "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body) });
-  } catch (_) { throw new ApiError(0, "Cannot reach the QuadraMind server. Is it still running?"); }
+    res = await fetch(path, { method: "POST", headers: { "X-QM": "1", "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body || {}), signal });
+  } catch (e) { if (e.name === "AbortError") throw e; throw new ApiError(0, "Cannot reach the QuadraMind server. Is it still running?"); }
   if (!res.ok) await parse(res);
   const reader = res.body.getReader();
   const dec = new TextDecoder();

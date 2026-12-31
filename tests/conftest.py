@@ -19,6 +19,8 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(ollama, "make_client",
                         lambda: httpx.AsyncClient(transport=httpx.ASGITransport(app=fake_ollama.fake), base_url="http://fake", timeout=30))
     fake_ollama.CALLS.clear()
+    import ratelimit
+    ratelimit.reset()
     import app as app_mod
     with TestClient(app_mod.app, headers={"X-QM": "1"}) as c:
         yield c

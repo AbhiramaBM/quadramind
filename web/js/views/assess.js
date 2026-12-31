@@ -4,7 +4,7 @@ import { h, icon, banner, toast, loading, errorBox, dateText } from "../ui.js";
 import { micWidget, speakerButton } from "../voice.js";
 import { app } from "../app.js";
 
-const KINDS = [["feeling", "How I feel"], ["problem", "A problem I face"], ["self", "Getting to know myself"], ["own", "In my own words"]];
+const KINDS = [["feeling", "How I feel"], ["problem", "A problem I face"], ["self", "Getting to know myself"], ["category", "Topic area"], ["own", "In my own words"]];
 
 export async function assessHome(view) {
   const [opts, list] = await Promise.all([api("/api/assess/options"), api("/api/assess")]);
