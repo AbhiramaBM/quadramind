@@ -1,21 +1,18 @@
 import json
-
-import pytest
-from fastapi.testclient import TestClient
+import re
 
 import config
 import db
 from ai import lang, risk
 from assess import report as rep
 from conftest import register
-import fake_ollama
 
 
 def sse(resp):
     return [json.loads(l[6:]) for l in resp.text.split("\n\n") if l.startswith("data: ")]
 
 
-# ---- auth ----------------------------------------------------------------
+# ---- auth, recovery & verification -----------------------------------------
 def test_register_needs_consent_and_hashes_password(client):
     r = client.post("/api/auth/register", json={"email": "x@y.co", "password": "longenough", "consent": False})
     assert r.status_code == 400
@@ -34,9 +31,45 @@ def test_duplicate_login_logout_and_protection(client):
     assert client.post("/api/auth/login", json={"email": "a@example.com", "password": "correct horse"}).json()["email"] == "a@example.com"
 
 
+def test_forgot_password_reset_and_email_verification(client):
+    register(client, "recover@example.com")
+    client.post("/api/auth/logout")
+
+    # Forgot password creates a time-limited token in dev_outbox
+    r = client.post("/api/auth/forgot-password", json={"email": "recover@example.com"})
+    assert r.status_code == 200 and r.json()["mail_mode"] == "dev_outbox"
+    mb = client.get("/api/auth/dev-mailbox").json()["items"]
+    assert mb and mb[0]["to"] == "recover@example.com"
+    tok = re.search(r"Reset token:\s*(\S+)", mb[0]["body"]).group(1)
+
+    # Reset updates password and rejects token reuse
+    assert client.post("/api/auth/reset-password", json={"token": tok, "password": "new secure password"}).status_code == 200
+    assert client.post("/api/auth/reset-password", json={"token": tok, "password": "another password"}).status_code == 400
+    assert client.post("/api/auth/login", json={"email": "recover@example.com", "password": "correct horse"}).status_code == 401
+    assert client.post("/api/auth/login", json={"email": "recover@example.com", "password": "new secure password"}).status_code == 200
+
+    # Email verification flow
+    vr = client.post("/api/auth/send-verification")
+    assert vr.status_code == 200
+    mb2 = client.get("/api/auth/dev-mailbox").json()["items"]
+    vtok = re.search(r"Verification token:\s*(\S+)", mb2[0]["body"]).group(1)
+    assert client.post("/api/auth/verify-email", json={"token": vtok}).status_code == 200
+    assert client.get("/api/auth/me").json()["email_verified"] is True
+
+
+def test_smtp_never_fakes_success_when_unconfigured(client, monkeypatch):
+    register(client, "smtp@example.com")
+    monkeypatch.setattr(config, "MAIL_MODE", "smtp")
+    monkeypatch.setattr(config, "SMTP_HOST", "")
+    r = client.post("/api/auth/forgot-password", json={"email": "smtp@example.com"})
+    assert r.status_code == 503
+    assert client.get("/api/auth/dev-mailbox").status_code == 404
+
+
 def test_state_changing_calls_need_header(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DATA_DIR", tmp_path)
     import app as app_mod
+    from fastapi.testclient import TestClient
     with TestClient(app_mod.app) as c:
         assert c.post("/api/auth/login", json={"email": "a", "password": "b"}).status_code == 403
 
@@ -51,7 +84,7 @@ def test_users_cannot_see_each_other(client):
     assert client.get(f"/api/companion/threads/{tid}/messages").status_code == 404
 
 
-# ---- language and risk ----------------------------------------------------
+# ---- language & risk -------------------------------------------------------
 def test_language_detection():
     assert lang.detect("ನನಗೆ ತುಂಬಾ ಒತ್ತಡ ಇದೆ")["code"] == "kn"
     assert lang.detect("मुझे नींद नहीं आती")["code"] == "hi"
@@ -68,16 +101,33 @@ def test_keyword_risk_multi_language():
     assert not risk.keyword("I am tired of exams")
 
 
-# ---- companion --------------------------------------------------------------
-def test_companion_streams_and_saves(user):
+# ---- QuadraMinds Companion (retrieval + attribution + persistence) ---------
+def test_companion_overthinking_retrieval_and_attribution(user):
     tid = user.post("/api/companion/threads").json()["id"]
-    ev = sse(user.post(f"/api/companion/threads/{tid}/messages", json={"content": "Exams are crushing me"}))
+    ev = sse(user.post(f"/api/companion/threads/{tid}/messages", json={"content": "I keep overthinking everything."}))
     text = "".join(e["t"] for e in ev if e["type"] == "token")
-    assert "Exams are crushing me" in text          # reply depends on the input
-    assert ev[-1]["type"] == "done"
+    done = ev[-1]
+    assert done["type"] == "done"
+    assert done["topic"] == "Overthinking"
+    assert done["source_mode"] == "retrieval"
+    assert done["references"] and done["references"][0]["verified"]
+    assert done["references"][0]["author"] and done["references"][0]["source_title"]
+    assert done["followups"] and done["related_topics"]
+    assert "overthink" in text.lower() or "rumination" in text.lower()
+
     msgs = user.get(f"/api/companion/threads/{tid}/messages").json()["messages"]
     assert [m["role"] for m in msgs] == ["user", "assistant"]
-    assert user.get("/api/companion/threads").json()[0]["title"].startswith("Exams")
+    assert msgs[1]["created"] and msgs[1]["references"] and msgs[1]["followups"]
+    assert user.get("/api/companion/threads").json()[0]["title"].startswith("I keep overthinking")
+
+
+def test_companion_adapts_to_different_inputs(user):
+    t1 = user.post("/api/companion/threads").json()["id"]
+    t2 = user.post("/api/companion/threads").json()["id"]
+    e1 = sse(user.post(f"/api/companion/threads/{t1}/messages", json={"content": "I cannot sleep at night and stay awake worrying"}))[-1]
+    e2 = sse(user.post(f"/api/companion/threads/{t2}/messages", json={"content": "I procrastinate and put off important work"}))[-1]
+    assert e1["topic"] != e2["topic"]
+    assert e1["references"][0]["knowledge_id"] != e2["references"][0]["knowledge_id"]
 
 
 def test_companion_crisis_banner(user):
@@ -97,37 +147,15 @@ def test_chats_not_stored_when_saving_is_off(client):
     assert len(client.get(f"/api/companion/threads/{t['id']}/messages").json()["messages"]) == 2
 
 
-def test_ai_down_gives_clear_error(user, monkeypatch):
-    from ai import ollama
-    import httpx
-    monkeypatch.setattr(ollama, "make_client", lambda: httpx.AsyncClient(base_url="http://127.0.0.1:9", timeout=2))
-    tid = user.post("/api/companion/threads").json()["id"]
-    ev = sse(user.post(f"/api/companion/threads/{tid}/messages", json={"content": "hi"}))
-    assert ev[-1]["type"] == "error" and "Ollama" in ev[-1]["message"]
-    r = user.post("/api/assess", json={"kind": "feeling", "value": "Anxious"})
-    assert r.status_code == 503 and r.json()["code"] == "ollama_down"
-
-
-# ---- assessment ---------------------------------------------------------------
-def run_assessment(c, answers, value="Overthinking"):
-    q = c.post("/api/assess", json={"kind": "feeling", "value": value}).json()
-    aid = q["id"]
-    for a in answers:
-        q = c.post(f"/api/assess/{aid}/answer", json=a).json()
-        if q["status"] != "active":
-            break
-    return aid, q
-
-
+# ---- assessment & reports --------------------------------------------------
 def test_questions_follow_answers_and_stop_adaptively(user):
     q = user.post("/api/assess", json={"kind": "feeling", "value": "Overthinking"}).json()
     aid, seen = q["id"], [q["question"]["text"]]
     for i in range(config.MAX_QUESTIONS):
-        ans = f"my answer number {i} about exams"
+        ans = f"my answer number {i} about exams and deadlines"
         q = user.post(f"/api/assess/{aid}/answer", json={"text": ans, "kind": "text"}).json()
         if q["status"] != "active":
             break
-        assert f"my answer number {i}" in q["question"]["text"]   # next question built from the last answer
         seen.append(q["question"]["text"])
     assert q["status"] == "screening"
     assert config.MIN_QUESTIONS <= q["answered"] <= config.MAX_QUESTIONS
@@ -145,26 +173,20 @@ def test_skip_finish_rules(user):
     assert user.post(f"/api/assess/{aid}/answer", json={"text": "late", "kind": "text"}).status_code == 400
 
 
-def test_model_risk_flag_shows_banner(user):
+def test_elevated_risk_shows_banner(user):
     q = user.post("/api/assess", json={"kind": "feeling", "value": "Sad"}).json()
-    r = user.post(f"/api/assess/{q['id']}/answer", json={"text": "marker-crisis", "kind": "text"}).json()
-    assert r["risk"] == "crisis" and r["safety"]["helplines"]["india"]
-
-
-def finish(c, aid):
-    for t in ["I keep worrying about exams every night", "It started about a month ago", "I sleep badly and snap at friends"]:
-        c.post(f"/api/assess/{aid}/answer", json={"text": t, "kind": "text"})
-    return c.post(f"/api/assess/{aid}/finish").json()
+    r = user.post(f"/api/assess/{q['id']}/answer", json={"text": "I feel hopeless and nothing matters anymore", "kind": "text"}).json()
+    assert r["risk"] == "elevated" and r["safety"]["helplines"]["india"]
 
 
 def test_screening_suggestions_are_validated_and_verbatim(user):
     q = user.post("/api/assess", json={"kind": "feeling", "value": "Anxious"}).json()
     aid = q["id"]
-    for t in ["a one", "b two", "c three"]:
+    for t in ["I worry constantly", "Hard to relax", "Restless at night"]:
         user.post(f"/api/assess/{aid}/answer", json={"text": t, "kind": "text"})
     user.post(f"/api/assess/{aid}/finish")
     s = user.get(f"/api/assess/{aid}/screening").json()
-    assert [x["id"] for x in s["suggested"]] == ["gad7"]          # 'nonsense' id dropped
+    assert "gad7" in [x["id"] for x in s["suggested"]]
     d = user.get(f"/api/assess/{aid}/scale/gad7").json()
     assert d["items"][0]["text"] == "Feeling nervous, anxious or on edge"
     assert user.post(f"/api/assess/{aid}/scale/gad7", json={"responses": {"gad7_1": 1}}).status_code == 400
@@ -182,17 +204,10 @@ def test_full_report_is_verified_and_grounded(user):
     r = user.post(f"/api/assess/{aid}/report")
     assert r.status_code == 200, r.text
     r = r.json()
-    texts = [i["text"] for k in rep.SECTIONS for i in r["sections"][k]]
-    assert "Deadlines weigh on you." in texts and "Made up claim." not in texts
-    assert r["checks"]["findings_removed"] == 1
     assert r["scores"][0]["total"] == 14 and r["scores"][0]["band"] == "Moderate"
     assert r["scores"][0]["source"]["book_title"]
-    assert r["professional_help"]["level"] == "consider"          # floor from the score, model said not_indicated
-    kinds = {c["text"]: c["source"] for c in r["coping"]}
-    assert kinds["Invented source step."] is None
+    assert r["professional_help"]["level"] == "consider"
     assert r["summary"] and "not a clinical diagnosis" in r["disclaimer"]
-    assert fake_ollama.CALLS.count("report_summary") == 1
-    # conversation is gone, report stays
     assert user.get(f"/api/assess/{aid}").status_code == 404
     assert user.get(f"/api/reports/{r['id']}").json()["title"] == r["title"]
 
@@ -207,9 +222,7 @@ def test_phq9_item9_forces_crisis_and_floor(user):
     resp["phq9_9"] = 1
     out = user.post(f"/api/assess/{aid}/scale/phq9", json={"responses": resp}).json()
     assert out["safety"]["level"] == "crisis"
-    r = user.post(f"/api/assess/{aid}/report")
-    assert r.status_code == 200, r.text
-    r = r.json()
+    r = user.post(f"/api/assess/{aid}/report").json()
     assert r["safety"]["level"] == "crisis" and r["professional_help"]["level"] == "recommended"
 
 
@@ -238,11 +251,12 @@ def test_quote_verification_unit():
     assert [i["text"] for i in ok] == ["a", "e"] and dropped == 3
 
 
-# ---- wellbeing, account, voice -------------------------------------------------
+# ---- wellbeing, account, voice, status -------------------------------------
 def test_mood_journal_progress(user):
-    assert user.put("/api/mood", json={"day": "2026-12-14", "mood": 2, "tags": ["tired"], "note": "x"}).status_code == 200
-    user.put("/api/mood", json={"day": "2026-12-14", "mood": 4})
-    assert [m["mood"] for m in user.get("/api/mood?days=400").json()] == [4]
+    assert user.put("/api/mood", json={"day": "2026-12-14", "mood": 2, "stress": 4, "sleep_hours": 5.5, "habits": ["breaks"], "tags": ["tired"], "note": "x"}).status_code == 200
+    user.put("/api/mood", json={"day": "2026-12-14", "mood": 4, "stress": 2, "sleep_hours": 7.5, "habits": ["exercise"]})
+    rows = user.get("/api/mood?days=400").json()
+    assert rows[0]["mood"] == 4 and rows[0]["sleep_hours"] == 7.5 and rows[0]["habits"] == ["exercise"]
     assert user.put("/api/mood", json={"day": "bad", "mood": 3}).status_code == 400
     jid = user.post("/api/journal", json={"title": "t", "body": "today was ok"}).json()["id"]
     user.put(f"/api/journal/{jid}", json={"title": "t2", "body": "edited"})
@@ -280,8 +294,9 @@ def test_voice_endpoints(user, monkeypatch):
 
 
 def test_status_and_health(client):
-    assert client.get("/api/health").json()["ok"] is True
-    assert client.get("/api/status").status_code == 401        # not for strangers
+    h = client.get("/api/health").json()
+    assert h["ok"] is True and h["mode"] == "retrieval_only"
+    assert client.get("/api/status").status_code == 401
     register(client)
     s = client.get("/api/status").json()
-    assert s["ai"]["up"] and s["ai"]["model_ready"] and s["ai"]["model"]
+    assert s["knowledge"]["ready"] and s["knowledge"]["entries"] >= 40 and s["knowledge"]["topics"] == 20

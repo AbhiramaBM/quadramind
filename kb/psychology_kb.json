@@ -1,0 +1,802 @@
+[
+  {
+    "knowledge_id": "psy_cog_001",
+    "topic": "Cognitive psychology",
+    "subtopic": "Cognitive appraisal and schemas",
+    "concept_title": "Appraisal Shapes Emotional Reactions",
+    "detailed_explanation": "Cognitive psychology examines how attention, memory, interpretation, and underlying beliefs (schemas) shape what we feel and how we respond. Rather than events causing emotions directly on their own, our automatic interpretation of an event—what it seems to mean about us, others, or the future—strongly influences the intensity and direction of our emotional response.",
+    "practical_examples": [
+      "Two students receive the same B- grade: one thinks 'This proves I am failing' and feels hopeless, while the other thinks 'I missed two chapters—I can review them' and feels motivated.",
+      "Reflection exercise: Write down one upsetting moment from today in two columns: (1) Objective facts only, and (2) What my mind concluded it meant."
+    ],
+    "psychological_approach": "Cognitive Psychology / CBT",
+    "source_title": "Cognitive Therapy and the Emotional Disorders",
+    "author": "Aaron T. Beck",
+    "publication_year": "1976",
+    "source_url": "Bibliographic reference: International Universities Press (1976)",
+    "publication_type": "Book (attributed educational summary)",
+    "licence": "Attributed paraphrase/educational summary only; no verbatim copyrighted book text reproduced.",
+    "keywords": "appraisal interpretation schema cognition beliefs meaning thoughts emotions",
+    "related_concepts": ["psy_cbt_001", "psy_dist_001", "psy_over_001"]
+  },
+  {
+    "knowledge_id": "psy_cog_002",
+    "topic": "Cognitive psychology",
+    "subtopic": "Working memory and attention",
+    "concept_title": "Attentional Narrowing Under High Load",
+    "detailed_explanation": "Human working memory holds only a small amount of information at once. When stress or worry consumes working memory, attention narrows onto perceived threats and leaves less mental bandwidth for problem-solving, recall, or balanced perspective-taking.",
+    "practical_examples": [
+      "Forgetting simple steps during an exam or presentation because worry thoughts are occupying working memory.",
+      "Reflection exercise: Offload active worries onto paper for 3 minutes before starting focused work to free working memory."
+    ],
+    "psychological_approach": "Cognitive Psychology",
+    "source_title": "Mental Health and Wellbeing Educational Resources",
+    "author": "World Health Organization",
+    "publication_year": "2022",
+    "source_url": "https://www.who.int/health-topics/mental-health",
+    "publication_type": "WHO Educational Resource",
+    "licence": "Open-access public health educational summary with attribution.",
+    "keywords": "working memory attention focus concentration overload cognitive load stress",
+    "related_concepts": ["psy_str_001", "psy_over_002", "psy_mind_001"]
+  },
+  {
+    "knowledge_id": "psy_beh_001",
+    "topic": "Behavioural psychology",
+    "subtopic": "Reinforcement and avoidance loops",
+    "concept_title": "How Avoidance Maintains Discomfort",
+    "detailed_explanation": "Behavioural psychology explains how actions persist based on their immediate consequences (negative reinforcement). Avoiding an uncomfortable task, conversation, or place brings instant short-term relief, which teaches the brain to repeat avoidance—yet in the long run, avoidance keeps fears untested and tasks piled up.",
+    "practical_examples": [
+      "Putting off opening an email because it feels tense; relief lasts 10 minutes, but dread grows heavier tomorrow.",
+      "Reflection exercise: Pick one avoided task and define a 5-minute low-stakes starter step rather than finishing the whole task."
+    ],
+    "psychological_approach": "Behavioural Psychology",
+    "source_title": "Mind Over Mood: Change How You Feel by Changing the Way You Think (2nd ed.)",
+    "author": "Dennis Greenberger and Christine A. Padesky",
+    "publication_year": "2015",
+    "source_url": "Bibliographic reference: Guilford Press (2015)",
+    "publication_type": "Book (attributed educational summary)",
+    "licence": "Attributed paraphrase/educational summary only; no verbatim copyrighted book text reproduced.",
+    "keywords": "avoidance procrastination reinforcement relief loop habits behaviour action",
+    "related_concepts": ["psy_anx_002", "psy_mot_001", "psy_cbt_002"]
+  },
+  {
+    "knowledge_id": "psy_beh_002",
+    "topic": "Behavioural psychology",
+    "subtopic": "Behavioural activation",
+    "concept_title": "Action Precedes Motivation in Low Energy",
+    "detailed_explanation": "When energy or mood drops, waiting to feel ready before acting often prolongs withdrawal. Behavioural activation reverses the sequence: scheduling small, meaningful, or valued daily actions creates opportunities for natural reward, mastery, and momentum.",
+    "practical_examples": [
+      "Taking a brief 10-minute walk outside or texting one friend even when energy feels at 20%.",
+      "Reflection exercise: List one small 'pleasure' activity and one small 'mastery' activity you can try today without waiting to feel motivated."
+    ],
+    "psychological_approach": "Behavioural Psychology / CBT",
+    "source_title": "Cognitive Therapy of Depression",
+    "author": "Aaron T. Beck, A. John Rush, Brian F. Shaw, and Gary Emery",
+    "publication_year": "1979",
+    "source_url": "Bibliographic reference: Guilford Press (1979)",
+    "publication_type": "Book (attributed educational summary)",
+    "licence": "Attributed paraphrase/educational summary only; no verbatim copyrighted book text reproduced.",
+    "keywords": "behavioural activation withdrawal routine small steps momentum mastery",
+    "related_concepts": ["psy_dep_001", "psy_mot_002", "psy_cop_001"]
+  },
+  {
+    "knowledge_id": "psy_emo_001",
+    "topic": "Emotional regulation",
+    "subtopic": "Affect labelling and naming",
+    "concept_title": "Naming Emotions Reduces Reactivity",
+    "detailed_explanation": "Emotional regulation is the capacity to notice, understand, and modulate emotional arousal without suppressing feelings or acting impulsively. Putting accurate words to an emotional state—distinguishing 'disappointed' or 'overwhelmed' from a vague 'bad'—helps slow automatic reactivity and clarifies what the emotion is signalling.",
+    "practical_examples": [
+      "Saying 'I notice tightness in my chest and I feel anxious about tomorrow's deadline' instead of reacting in frustration.",
+      "Reflection exercise: Name the primary emotion, rate its intensity from 1 to 10, and identify one physical sensation attached to it."
+    ],
+    "psychological_approach": "DBT / Affective Science",
+    "source_title": "DBT Skills Training Manual (2nd ed.)",
+    "author": "Marsha M. Linehan",
+    "publication_year": "2015",
+    "source_url": "Bibliographic reference: Guilford Press (2015)",
+    "publication_type": "Book (attributed educational summary)",
+    "licence": "Attributed paraphrase/educational summary only; no verbatim copyrighted book text reproduced.",
+    "keywords": "emotion regulation naming feelings affect labelling intensity calm reactivity",
+    "related_concepts": ["psy_dbt_001", "psy_mind_001", "psy_act_001"]
+  },
+  {
+    "knowledge_id": "psy_emo_002",
+    "topic": "Emotional regulation",
+    "subtopic": "Window of tolerance",
+    "concept_title": "Hyperarousal and Hypoarousal Signals",
+    "detailed_explanation": "Emotional arousal fluctuates across the day. When distress rises sharply above our comfortable threshold (hyperarousal: racing heart, panic, irritability) or drops below it (hypoarousal: numbness, shutdown, exhaustion), reflective thinking gets harder. Calming body-first practices help bring arousal back to a manageable zone before problem-solving.",
+    "practical_examples": [
+      "Using slow paced breathing (longer exhale than inhale) when agitated, or gentle movement/cold water splash when feeling numb.",
+      "Reflection exercise: Notice whether your current discomfort feels 'revved up' or 'shut down', and choose one matching grounding action."
+    ],
+    "psychological_approach": "DBT / Emotion Regulation",
+    "source_title": "DBT Skills Training Manual (2nd ed.)",
+    "author": "Marsha M. Linehan",
+    "publication_year": "2015",
+    "source_url": "Bibliographic reference: Guilford Press (2015)",
+    "publication_type": "Book (attributed educational summary)",
+    "licence": "Attributed paraphrase/educational summary only; no verbatim copyrighted book text reproduced.",
+    "keywords": "arousal calm grounding breathing numbness overwhelm shutdown regulation",
+    "related_concepts": ["psy_dbt_002", "psy_cop_001", "psy_str_002"]
+  },
+  {
+    "knowledge_id": "psy_anx_001",
+    "topic": "Anxiety education",
+    "subtopic": "Threat response and alarm system",
+    "concept_title": "The Body's False-Alarm Threat System",
+    "detailed_explanation": "Anxiety is a natural protective alarm built to prepare the body for danger (fight-or-flight: faster heart rate, shallow breathing, muscle tension, scanning for risk). While uncomfortable, these physical sensations are not dangerous by themselves; anxiety becomes exhausting when the alarm keeps firing over everyday uncertainty or future 'what-ifs'.",
+    "practical_examples": [
+      "Feeling your heart race before a call or exam even though you are physically safe in your chair.",
+      "Reflection exercise: Remind yourself 'My alarm system is trying to protect me, not predict the future,' and take 5 slow breaths."
+    ],
+    "psychological_approach": "Psychoeducation / CBT",
+    "source_title": "Anxiety Disorders — Health Topics",
+    "author": "National Institute of Mental Health (NIMH)",
+    "publication_year": "2024",
+    "source_url": "https://www.nimh.nih.gov/health/topics/anxiety-disorders",
+    "publication_type": "NIMH Educational Resource",
+    "licence": "U.S. federal public-domain educational resource summary.",
+    "keywords": "anxiety panic worry fear heart racing nervous physical symptoms alarm",
+    "related_concepts": ["psy_anx_002", "psy_dist_002", "psy_cbt_001"]
+  },
+  {
+    "knowledge_id": "psy_anx_002",
+    "topic": "Anxiety education",
+    "subtopic": "Intolerance of uncertainty",
+    "concept_title": "Worry as an Attempt to Buy Certainty",
+    "detailed_explanation": "Persistent worry often tries to eliminate uncertainty by rehearsing every bad outcome in advance. Unfortunately, treating uncertainty as unacceptable fuels endless checking, reassurance-seeking, or avoidance. Gradual, manageable steps toward tolerating small uncertainties reduce anxiety over time.",
+    "practical_examples": [
+      "Re-reading a sent message five times to be 100% sure nothing sounded wrong.",
+      "Reflection exercise: Ask 'Is there a real action I can take right now, or am I trying to solve an uncertain future in my head?'"
+    ],
+    "psychological_approach": "Cognitive-Behavioural Psychoeducation",
+    "source_title": "Anxiety Disorders Fact Sheet",
+    "author": "World Health Organization",
+    "publication_year": "2023",
+    "source_url": "https://www.who.int/news-room/fact-sheets/detail/anxiety-disorders",
+    "publication_type": "WHO Educational Resource",
+    "licence": "Open-access public health educational summary with attribution.",
+    "keywords": "uncertainty worry what if reassurance anxiety overthinking",
+    "related_concepts": ["psy_over_001", "psy_beh_001", "psy_act_002"]
+  },
+  {
+    "knowledge_id": "psy_dep_001",
+    "topic": "Depression education",
+    "subtopic": "Low mood and anhedonia",
+    "concept_title": "Understanding Low Mood and Loss of Interest",
+    "detailed_explanation": "Low mood and depression involve more than brief sadness: they often bring lowered energy, diminished interest or pleasure in activities that usually feel rewarding (anhedonia), heavier self-criticism, and changes in sleep or appetite. Because low energy makes everyday tasks look monumental, breaking expectations down and staying connected to support matters.",
+    "practical_examples": [
+      "Noticing that hobbies feel flat right now and treating that as a temporary low-battery state rather than a personal failing.",
+      "Reflection exercise: Choose one tiny, low-effort routine anchor today (a glass of water, opening curtains, or messaging one safe person)."
+    ],
+    "psychological_approach": "Psychoeducation",
+    "source_title": "Depression — Health Topics",
+    "author": "National Institute of Mental Health (NIMH)",
+    "publication_year": "2024",
+    "source_url": "https://www.nimh.nih.gov/health/topics/depression",
+    "publication_type": "NIMH Educational Resource",
+    "licence": "U.S. federal public-domain educational resource summary.",
+    "keywords": "depression low mood sad empty anhedonia energy motivation hopelessness",
+    "related_concepts": ["psy_dep_002", "psy_beh_002", "psy_self_002"]
+  },
+  {
+    "knowledge_id": "psy_dep_002",
+    "topic": "Depression education",
+    "subtopic": "Negative cognitive triad",
+    "concept_title": "How Low Mood Filters Self, World, and Future",
+    "detailed_explanation": "During depressive states, thinking tends to tilt negatively across three areas: viewing oneself harshly, viewing current situations as unrewarding or hostile, and assuming the future will stay bleak. Recognizing these three filters as mood-tinted interpretations—rather than neutral facts—opens space to test them gently.",
+    "practical_examples": [
+      "Notice when a setback turns into 'I always mess up, nobody cares, and nothing will change.'",
+      "Reflection exercise: Ask 'If a friend I care about were going through this exact week, how would I describe their situation?'"
+    ],
+    "psychological_approach": "CBT / Depression Education",
+    "source_title": "Depressive Disorder (Depression) Fact Sheet",
+    "author": "World Health Organization",
+    "publication_year": "2023",
+    "source_url": "https://www.who.int/news-room/fact-sheets/detail/depression",
+    "publication_type": "WHO Educational Resource",
+    "licence": "Open-access public health educational summary with attribution.",
+    "keywords": "negative triad self world future depression hopelessness mood filter",
+    "related_concepts": ["psy_cbt_001", "psy_dist_001", "psy_self_001"]
+  },
+  {
+    "knowledge_id": "psy_str_001",
+    "topic": "Stress management",
+    "subtopic": "Transactional appraisal of stress",
+    "concept_title": "Demand vs. Perceived Resources",
+    "detailed_explanation": "Stress rises when perceived demands (deadlines, expectations, responsibilities) feel heavier than our current coping resources (time, energy, support). Two people facing identical schedules can experience different stress levels depending on how controllable and predictable the load feels.",
+    "practical_examples": [
+      "Writing down every obligation in one list often lowers stress because a vague cloud becomes concrete items you can triage.",
+      "Reflection exercise: Sort today's demands into three buckets: (1) Must do today, (2) Can wait or delegate, (3) Out of my control right now."
+    ],
+    "psychological_approach": "Stress & Coping Psychology",
+    "source_title": "Perceived Stress in a Probability Sample of the United States (PSS-10)",
+    "author": "Sheldon Cohen and Gail Williamson",
+    "publication_year": "1988",
+    "source_url": "Bibliographic reference: In Spacapan S & Oskamp S (eds.), The Social Psychology of Health, Sage (1988)",
+    "publication_type": "Academic Chapter (attributed summary)",
+    "licence": "Attributed educational summary only.",
+    "keywords": "stress perceived overload deadlines pressure control demands burnout",
+    "related_concepts": ["psy_str_002", "psy_cop_001", "psy_cog_002"]
+  },
+  {
+    "knowledge_id": "psy_str_002",
+    "topic": "Stress management",
+    "subtopic": "Recovery and micro-breaks",
+    "concept_title": "Stress Needs Recovery Cycles",
+    "detailed_explanation": "Short bursts of stress can sharpen focus, but chronic unrelieved strain depletes sleep, mood, and immunity. Effective stress management pairs practical boundary-setting with deliberate recovery windows—short physical movement, stepping away from screens, and clear stop times.",
+    "practical_examples": [
+      "Taking a 5-minute screen-free stretch between study or work blocks instead of scrolling social media.",
+      "Reflection exercise: Identify one small boundary you can hold tonight (such as closing work tabs 30 minutes before bed)."
+    ],
+    "psychological_approach": "Health & Stress Psychology",
+    "source_title": "Doing What Matters in Times of Stress: An Illustrated Guide",
+    "author": "World Health Organization",
+    "publication_year": "2020",
+    "source_url": "https://www.who.int/publications/i/item/9789240003927",
+    "publication_type": "WHO Open-Access Guide",
+    "licence": "Open-access educational summary (CC BY-NC-SA 3.0 IGO).",
+    "keywords": "recovery breaks boundaries burnout stress relief grounding rest",
+    "related_concepts": ["psy_slp_002", "psy_mind_002", "psy_cop_002"]
+  },
+  {
+    "knowledge_id": "psy_self_001",
+    "topic": "Self-esteem",
+    "subtopic": "Conditional vs. stable self-worth",
+    "concept_title": "Separating Self-Worth from Performance",
+    "detailed_explanation": "Fragile self-esteem often ties personal worth strictly to grades, praise, productivity, or avoiding mistakes. Healthy self-esteem remains steadier when you evaluate actions ('that attempt didn't work well') without condemning your entire identity ('I am useless').",
+    "practical_examples": [
+      "Replacing 'I am bad at everything' after a critique with 'I am still learning this specific skill.'",
+      "Reflection exercise: Write one area where you struggled recently and separate 'what happened' from 'who I am as a person'."
+    ],
+    "psychological_approach": "Cognitive & Self-Concept Psychology",
+    "source_title": "Self-Esteem and Confidence — Mental Wellbeing",
+    "author": "NHS (UK National Health Service)",
+    "publication_year": "2023",
+    "source_url": "https://www.nhs.uk/mental-health/self-help/tips-and-support/raise-low-self-esteem/",
+    "publication_type": "NHS Educational Resource",
+    "licence": "Open educational health summary with attribution.",
+    "keywords": "self-esteem confidence self-worth failure criticism identity perfectionism",
+    "related_concepts": ["psy_self_002", "psy_dist_002", "psy_per_001"]
+  },
+  {
+    "knowledge_id": "psy_self_002",
+    "topic": "Self-esteem",
+    "subtopic": "Self-compassion",
+    "concept_title": "Self-Compassion Over Harsh Self-Criticism",
+    "detailed_explanation": "Self-compassion treats personal struggle with the same steady kindness you would offer a close friend: acknowledging pain, remembering that mistakes and setbacks are part of shared human experience, and speaking constructively rather than punitively. Research finds self-compassion supports resilience better than harsh self-attack.",
+    "practical_examples": [
+      "Noticing an inner critic ('I'm so stupid') and shifting to a grounded voice ('This is hard right now; what is one helpful next step?').",
+      "Reflection exercise: Write two supportive sentences to yourself as if you were encouraging a friend facing the same setback."
+    ],
+    "psychological_approach": "Compassion-Focused / Positive Psychology",
+    "source_title": "Self-Compassion: An Alternative Conceptualization of a Healthy Attitude Toward Oneself",
+    "author": "Kristin D. Neff",
+    "publication_year": "2003",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/",
+    "publication_type": "Academic Psychology Literature Summary",
+    "licence": "Attributed educational summary only.",
+    "keywords": "self-compassion inner critic kindness guilt shame resilience",
+    "related_concepts": ["psy_dep_002", "psy_act_001", "psy_self_001"]
+  },
+  {
+    "knowledge_id": "psy_over_001",
+    "topic": "Overthinking",
+    "subtopic": "Rumination vs. problem-solving",
+    "concept_title": "Rumination Loops Without Resolution",
+    "detailed_explanation": "Overthinking—often called rumination when replaying past events or repetitive worry when rehearsing future scenarios—feels like productive thinking because the mind is busy. In reality, rumination repeats abstract 'why did this happen to me?' questions without moving toward concrete, testable action, which keeps distress alive.",
+    "practical_examples": [
+      "Replaying an awkward 30-second conversation for two hours at midnight.",
+      "Reflection exercise: Ask 'Has the last 10 minutes of thinking produced a new action? If not, switch from asking WHY to asking WHAT NEXT (one small concrete step).'"
+    ],
+    "psychological_approach": "Cognitive Psychology / Rumination Research",
+    "source_title": "Rethinking Rumination (Perspectives on Psychological Science)",
+    "author": "Susan Nolen-Hoeksema, Blair E. Wisco, and Sonja Lyubomirsky",
+    "publication_year": "2008",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/",
+    "publication_type": "Peer-Reviewed Research Summary",
+    "licence": "Attributed educational summary only.",
+    "keywords": "overthinking rumination replay spiraling thoughts loop worry mental noise",
+    "related_concepts": ["psy_over_002", "psy_anx_002", "psy_mind_002"]
+  },
+  {
+    "knowledge_id": "psy_over_002",
+    "topic": "Overthinking",
+    "subtopic": "Worry postponement and cognitive defusion",
+    "concept_title": "Containment and Concrete Shift",
+    "detailed_explanation": "Trying to force thoughts away often makes them bounce back stronger. Two evidence-informed alternatives are (1) scheduling a 10-minute 'worry window' earlier in the evening and jotting down intrusive thoughts until then, and (2) shifting attention to sensory concrete experience in the present room.",
+    "practical_examples": [
+      "Writing 'Check exam timetable — worry window 6 PM' on a sticky note and returning to your present task.",
+      "Reflection exercise: Name 5 things you see, 4 you feel, and 3 you hear right now to pull attention out of abstract thought loops."
+    ],
+    "psychological_approach": "CBT / ACT",
+    "source_title": "The Happiness Trap: How to Stop Struggling and Start Living",
+    "author": "Russ Harris",
+    "publication_year": "2008",
+    "source_url": "Bibliographic reference: Trumpeter / Shambhala (2008)",
+    "publication_type": "Book (attributed educational summary)",
+    "licence": "Attributed paraphrase/educational summary only; no verbatim copyrighted book text reproduced.",
+    "keywords": "overthinking worry window grounding defusion intrusive thoughts",
+    "related_concepts": ["psy_act_001", "psy_over_001", "psy_cog_002"]
+  },
+  {
+    "knowledge_id": "psy_dist_001",
+    "topic": "Cognitive distortions",
+    "subtopic": "All-or-nothing thinking and overgeneralisation",
+    "concept_title": "Black-and-White Thinking and Overgeneralising",
+    "detailed_explanation": "Cognitive distortions are habitual, rapid shortcuts in thinking that skew reality negatively. All-or-nothing thinking sorts outcomes into 'total success' or 'complete failure' with no middle ground, while overgeneralisation turns a single difficult event into an endless rule ('things always go wrong').",
+    "practical_examples": [
+      "Missing one workout and thinking 'I've ruined the whole week, so there is no point continuing.'",
+      "Reflection exercise: Look for words like 'always', 'never', or 'completely' in your thought and rewrite it using 'sometimes' or a 0–100% scale."
+    ],
+    "psychological_approach": "CBT",
+    "source_title": "Cognitive Therapy and the Emotional Disorders",
+    "author": "Aaron T. Beck",
+    "publication_year": "1976",
+    "source_url": "Bibliographic reference: International Universities Press (1976)",
+    "publication_type": "Book (attributed educational summary)",
+    "licence": "Attributed paraphrase/educational summary only; no verbatim copyrighted book text reproduced.",
+    "keywords": "cognitive distortions black and white all or nothing overgeneralising always never",
+    "related_concepts": ["psy_dist_002", "psy_cbt_001", "psy_cog_001"]
+  },
+  {
+    "knowledge_id": "psy_dist_002",
+    "topic": "Cognitive distortions",
+    "subtopic": "Catastrophising and mind reading",
+    "concept_title": "Catastrophising and Assuming Others' Thoughts",
+    "detailed_explanation": "Catastrophising jumps immediately from a minor problem to the worst-case scenario while underestimating our ability to cope. Mind reading assumes we know what someone else is silently judging without checking evidence (e.g. assuming a quiet reply means anger rather than busyness).",
+    "practical_examples": [
+      "A friend takes four hours to reply -> mind jumps to 'They are upset with me' rather than 'They might be in class or resting.'",
+      "Reflection exercise: Write (1) Worst case, (2) Best case, and (3) Most realistic outcome—and how you would cope even if things felt awkward."
+    ],
+    "psychological_approach": "CBT",
+    "source_title": "Mind Over Mood: Change How You Feel by Changing the Way You Think (2nd ed.)",
+    "author": "Dennis Greenberger and Christine A. Padesky",
+    "publication_year": "2015",
+    "source_url": "Bibliographic reference: Guilford Press (2015)",
+    "publication_type": "Book (attributed educational summary)",
+    "licence": "Attributed paraphrase/educational summary only; no verbatim copyrighted book text reproduced.",
+    "keywords": "catastrophising mind reading worst case assumptions evidence",
+    "related_concepts": ["psy_cbt_001", "psy_anx_001", "psy_soc_001"]
+  },
+  {
+    "knowledge_id": "psy_slp_001",
+    "topic": "Sleep psychology",
+    "subtopic": "Stimulus control and conditioned arousal",
+    "concept_title": "Rebuilding the Bed-Sleep Association",
+    "detailed_explanation": "Lying awake in bed while tossing, checking the clock, or worrying trains the brain to associate the bed with alertness and frustration instead of sleep. Stimulus control breaks that conditioned link: keeping a consistent wake time, using the bed only for sleep, and stepping out briefly into dim light if still wide awake after ~20 minutes.",
+    "practical_examples": [
+      "Getting up to read a calm paper book in dim light when wide awake at 2 AM, returning only when eyelids feel heavy.",
+      "Reflection exercise: Keep your wake-up alarm within a 30-minute window every morning for 7 days, even after a rough night."
+    ],
+    "psychological_approach": "CBT-I / Sleep Psychology",
+    "source_title": "Insomnia: Psychological Assessment and Management",
+    "author": "Charles M. Morin",
+    "publication_year": "1993",
+    "source_url": "Bibliographic reference: Guilford Press (1993)",
+    "publication_type": "Book (attributed educational summary)",
+    "licence": "Attributed paraphrase/educational summary only; no verbatim copyrighted book text reproduced.",
+    "keywords": "sleep insomnia bed awake stimulus control wake time night",
+    "related_concepts": ["psy_slp_002", "psy_str_002", "psy_over_002"]
+  },
+  {
+    "knowledge_id": "psy_slp_002",
+    "topic": "Sleep psychology",
+    "subtopic": "Sleep drive and wind-down cues",
+    "concept_title": "Circadian Rhythm and Sleep Pressure",
+    "detailed_explanation": "Sleep relies on two natural systems: homeostatic sleep pressure (which builds the longer we stay awake and drops if we take long late naps) and our circadian clock (anchored by morning daylight and regular schedules). A calm 30-minute wind-down routine signals the brain to shift out of daytime alertness.",
+    "practical_examples": [
+      "Getting 10–15 minutes of outdoor morning light and keeping screens/caffeine away from late evening hours.",
+      "Reflection exercise: Pick a consistent 20-minute pre-sleep routine (dim lights, tidy desk, tomorrow's 3-item note) to signal rest."
+    ],
+    "psychological_approach": "Sleep Psychology",
+    "source_title": "Sleep and Tiredness — NHS Better Health",
+    "author": "NHS (UK National Health Service)",
+    "publication_year": "2023",
+    "source_url": "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/how-to-fall-asleep-faster-and-sleep-better/",
+    "publication_type": "NHS Educational Resource",
+    "licence": "Open educational health summary with attribution.",
+    "keywords": "sleep hygiene circadian wind down tiredness fatigue caffeine light",
+    "related_concepts": ["psy_slp_001", "psy_cop_002", "psy_str_002"]
+  },
+  {
+    "knowledge_id": "psy_mot_001",
+    "topic": "Motivation",
+    "subtopic": "Self-determination theory",
+    "concept_title": "Autonomy, Competence, and Relatedness",
+    "detailed_explanation": "Self-Determination Theory shows that lasting intrinsic motivation grows when three psychological needs are supported: autonomy (choosing why and how you approach a goal), competence (feeling capable through manageable challenge), and relatedness (feeling connected to others). Pure external pressure or guilt tends to drain motivation quickly.",
+    "practical_examples": [
+      "Reframing 'I have to study for 4 hours' into 'I am choosing to spend 25 minutes on chapter 2 so tomorrow feels calmer.'",
+      "Reflection exercise: Connect one daunting task to a personal value you care about, and shrink the first milestone until it feels doable."
+    ],
+    "psychological_approach": "Motivational Psychology",
+    "source_title": "Self-Determination Theory and the Facilitation of Intrinsic Motivation",
+    "author": "Richard M. Ryan and Edward L. Deci",
+    "publication_year": "2000",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/",
+    "publication_type": "Peer-Reviewed Research Summary",
+    "licence": "Attributed educational summary only.",
+    "keywords": "motivation autonomy competence relatedness intrinsic goals procrastination",
+    "related_concepts": ["psy_mot_002", "psy_beh_001", "psy_per_002"]
+  },
+  {
+    "knowledge_id": "psy_mot_002",
+    "topic": "Motivation",
+    "subtopic": "Implementation intentions",
+    "concept_title": "Turning Vague Goals into If-Then Plans",
+    "detailed_explanation": "Motivation often stalls not from lack of caring, but because goals stay abstract ('study more', 'exercise'). Implementation intentions link a specific time/place cue to a small concrete action ('If it is 5:00 PM after tea, then I will open my notes for 15 minutes'), making follow-through far less dependent on willpower.",
+    "practical_examples": [
+      "Writing 'When I sit at my desk at 9 AM, I will write the outline for 10 minutes before checking messages.'",
+      "Reflection exercise: Complete this sentence for tomorrow: 'At [time/cue], in [place], I will [5–15 min action].'"
+    ],
+    "psychological_approach": "Behavioural & Motivational Psychology",
+    "source_title": "Implementation Intentions and Goal Achievement (American Psychologist)",
+    "author": "Peter M. Gollwitzer",
+    "publication_year": "1999",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/",
+    "publication_type": "Academic Psychology Literature Summary",
+    "licence": "Attributed educational summary only.",
+    "keywords": "goals habits implementation intention plan follow through focus",
+    "related_concepts": ["psy_beh_002", "psy_per_001", "psy_mot_001"]
+  },
+  {
+    "knowledge_id": "psy_soc_001",
+    "topic": "Social psychology",
+    "subtopic": "Spotlight effect and social comparison",
+    "concept_title": "The Spotlight Effect in Social Situations",
+    "detailed_explanation": "Social psychology demonstrates that people systematically overestimate how closely others notice and judge their nervousness, slips, or appearance (the spotlight effect). In addition, upward social comparison—measuring our behind-the-scenes struggles against other people's polished highlights—distorts self-evaluation.",
+    "practical_examples": [
+      "Thinking everyone in class noticed your voice shake slightly, when most people were focused on their own notes.",
+      "Reflection exercise: Ask 'How much would I remember a minor awkward moment of someone else's three days from now?'"
+    ],
+    "psychological_approach": "Social Psychology",
+    "source_title": "Social Anxiety and Social Perception Resources",
+    "author": "National Institute of Mental Health (NIMH)",
+    "publication_year": "2024",
+    "source_url": "https://www.nimh.nih.gov/health/publications/social-anxiety-disorder-more-than-just-shyness",
+    "publication_type": "NIMH Educational Resource",
+    "licence": "U.S. federal public-domain educational resource summary.",
+    "keywords": "social anxiety spotlight effect judgment comparison shyness embarrassment",
+    "related_concepts": ["psy_soc_002", "psy_dist_002", "psy_self_001"]
+  },
+  {
+    "knowledge_id": "psy_soc_002",
+    "topic": "Social psychology",
+    "subtopic": "Need to belong and loneliness",
+    "concept_title": "Belonging as a Core Human Need",
+    "detailed_explanation": "Humans have a fundamental need for steady, mutually supportive social bonds. Loneliness is not simply being physically alone—it is a signal that meaningful connection feels missing. Even small, low-pressure interactions (a brief check-in, shared activity, or study group) help restore a sense of belonging.",
+    "practical_examples": [
+      "Feeling lonely even in a crowded hostel or office when conversations stay surface-level.",
+      "Reflection exercise: Think of one low-pressure way to connect this week—such as sharing a meal or sending a genuine check-in text."
+    ],
+    "psychological_approach": "Social Psychology",
+    "source_title": "The Need to Belong: Desire for Interpersonal Attachments",
+    "author": "Roy F. Baumeister and Mark R. Leary",
+    "publication_year": "1995",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/",
+    "publication_type": "Academic Psychology Literature Summary",
+    "licence": "Attributed educational summary only.",
+    "keywords": "loneliness belonging connection isolated friends social support",
+    "related_concepts": ["psy_rel_001", "psy_rel_002", "psy_soc_001"]
+  },
+  {
+    "knowledge_id": "psy_rel_001",
+    "topic": "Relationships",
+    "subtopic": "Interpersonal boundaries and DEAR MAN",
+    "concept_title": "Expressing Needs Clearly Without Escalation",
+    "detailed_explanation": "Healthy relationships balance closeness with clear personal boundaries. Describing a specific situation, expressing how it felt using 'I' statements, and making a clear, respectful request makes it easier for others to hear you without triggering defensiveness.",
+    "practical_examples": [
+      "Saying 'When plans change at the last minute, I feel stressed; could we confirm by 4 PM next time?' instead of silent resentment.",
+      "Reflection exercise: Draft one calm 'I feel ___ when ___, and I would appreciate ___' sentence for a conversation you have been avoiding."
+    ],
+    "psychological_approach": "DBT Interpersonal Effectiveness",
+    "source_title": "DBT Skills Training Manual (2nd ed.)",
+    "author": "Marsha M. Linehan",
+    "publication_year": "2015",
+    "source_url": "Bibliographic reference: Guilford Press (2015)",
+    "publication_type": "Book (attributed educational summary)",
+    "licence": "Attributed paraphrase/educational summary only; no verbatim copyrighted book text reproduced.",
+    "keywords": "relationships boundaries communication assertiveness family partner conflict",
+    "related_concepts": ["psy_rel_002", "psy_dbt_001", "psy_soc_002"]
+  },
+  {
+    "knowledge_id": "psy_rel_002",
+    "topic": "Relationships",
+    "subtopic": "Attachment and reassurance loops",
+    "concept_title": "Noticing Attachment Triggers in Closeness",
+    "detailed_explanation": "Early relational experiences shape expectations about whether others will stay responsive during stress. When attachment fears activate, some people seek constant reassurance or panic at distance, while others pull away and shut down. Naming the underlying fear ('I'm scared of being ignored') allows calmer communication.",
+    "practical_examples": [
+      "Pausing before sending three follow-up texts when someone is slow to respond, and checking what fear is driving the urge.",
+      "Reflection exercise: Ask 'What am I hoping the other person's response will prove to me right now?'"
+    ],
+    "psychological_approach": "Attachment & Relational Psychology",
+    "source_title": "Relationships and Mental Wellbeing",
+    "author": "NHS (UK National Health Service)",
+    "publication_year": "2023",
+    "source_url": "https://www.nhs.uk/mental-health/feelings-symptoms-behaviours/feelings-and-symptoms/",
+    "publication_type": "NHS Educational Resource",
+    "licence": "Open educational health summary with attribution.",
+    "keywords": "attachment conflict closeness reassurance trust family partner communication",
+    "related_concepts": ["psy_rel_001", "psy_emo_001", "psy_soc_002"]
+  },
+  {
+    "knowledge_id": "psy_mind_001",
+    "topic": "Mindfulness",
+    "subtopic": "Present-moment awareness",
+    "concept_title": "Non-Judgmental Attention to the Present",
+    "detailed_explanation": "Mindfulness is paying attention to what is happening right now—breath, physical sensations, sounds, or passing thoughts—with curiosity rather than judgment. The goal is not to empty the mind of thoughts, but to notice when attention wanders into worry or regret and gently bring it back.",
+    "practical_examples": [
+      "Noticing 'My mind wandered back to tomorrow's meeting' during breathing and gently returning attention to the next exhale.",
+      "Reflection exercise: Spend 60 seconds noticing the feel of your feet on the floor and the rhythm of 6 slow breaths."
+    ],
+    "psychological_approach": "Mindfulness-Based Approaches",
+    "source_title": "Mindfulness — NHS Mental Wellbeing",
+    "author": "NHS (UK National Health Service)",
+    "publication_year": "2023",
+    "source_url": "https://www.nhs.uk/mental-wellbeing/self-help/guides-tools-and-activities/mindfulness/",
+    "publication_type": "NHS Educational Resource",
+    "licence": "Open educational health summary with attribution.",
+    "keywords": "mindfulness awareness breathing present moment meditation calm attention",
+    "related_concepts": ["psy_mind_002", "psy_act_001", "psy_emo_001"]
+  },
+  {
+    "knowledge_id": "psy_mind_002",
+    "topic": "Mindfulness",
+    "subtopic": "Urge surfing and observing thoughts",
+    "concept_title": "Watching Feelings Rise and Pass Like Waves",
+    "detailed_explanation": "Intense urges, anxiety spikes, and anger surges feel permanent in the middle of the wave, yet physiological peaks naturally rise, crest, and subside when not fed by frantic action or rumination. Observing sensations as temporary events reduces the urge to react automatically.",
+    "practical_examples": [
+      "Waiting 90 seconds before replying to an irritating message while noticing heat in the face and tension in the shoulders.",
+      "Reflection exercise: Picture a stressful thought as a notification banner passing across a screen—you can see it without tapping on it."
+    ],
+    "psychological_approach": "Mindfulness / DBT",
+    "source_title": "Doing What Matters in Times of Stress: Grounding & Unhooking",
+    "author": "World Health Organization",
+    "publication_year": "2020",
+    "source_url": "https://www.who.int/publications/i/item/9789240003927",
+    "publication_type": "WHO Open-Access Guide",
+    "licence": "Open-access educational summary (CC BY-NC-SA 3.0 IGO).",
+    "keywords": "urge surfing mindfulness wave emotions impulse pause unhooking",
+    "related_concepts": ["psy_over_002", "psy_dbt_002", "psy_mind_001"]
+  },
+  {
+    "knowledge_id": "psy_cbt_001",
+    "topic": "CBT",
+    "subtopic": "Thought records and cognitive reframing",
+    "concept_title": "Testing Automatic Thoughts Against Evidence",
+    "detailed_explanation": "Cognitive Behavioural Therapy (CBT) uses structured reflection (such as a thought record) to examine hot automatic thoughts. Instead of forced positive thinking, CBT asks for evidence supporting the thought, evidence against it, and a balanced, realistic alternative view.",
+    "practical_examples": [
+      "Thought: 'I bombed that meeting.' Evidence against: 'Two people agreed with my proposal and only one asked for revisions.' Balanced view: 'One part needs revision, not the whole presentation.'",
+      "Reflection exercise: Take one stressful thought and write two concrete pieces of evidence that do NOT fit it."
+    ],
+    "psychological_approach": "CBT",
+    "source_title": "Mind Over Mood: Change How You Feel by Changing the Way You Think (2nd ed.)",
+    "author": "Dennis Greenberger and Christine A. Padesky",
+    "publication_year": "2015",
+    "source_url": "Bibliographic reference: Guilford Press (2015)",
+    "publication_type": "Book (attributed educational summary)",
+    "licence": "Attributed paraphrase/educational summary only; no verbatim copyrighted book text reproduced.",
+    "keywords": "cbt thought record cognitive reframing evidence balanced thought",
+    "related_concepts": ["psy_cbt_002", "psy_dist_001", "psy_cog_001"]
+  },
+  {
+    "knowledge_id": "psy_cbt_002",
+    "topic": "CBT",
+    "subtopic": "Behavioural experiments",
+    "concept_title": "Testing Predictions with Small Experiments",
+    "detailed_explanation": "CBT pairs cognitive reflection with behavioural experiments—treating anxious predictions ('if I speak up, everyone will laugh') as hypotheses to test safely in real life. Observing what actually happens updates rigid fear predictions far more convincingly than debate alone.",
+    "practical_examples": [
+      "Asking one clarifying question in a small group meeting and noting what actually happened afterward.",
+      "Reflection exercise: Pick one anxious prediction today and design a tiny, low-risk test to observe the real outcome."
+    ],
+    "psychological_approach": "CBT",
+    "source_title": "Cognitive Therapy and the Emotional Disorders",
+    "author": "Aaron T. Beck",
+    "publication_year": "1976",
+    "source_url": "Bibliographic reference: International Universities Press (1976)",
+    "publication_type": "Book (attributed educational summary)",
+    "licence": "Attributed paraphrase/educational summary only; no verbatim copyrighted book text reproduced.",
+    "keywords": "cbt behavioural experiment hypothesis exposure testing fear",
+    "related_concepts": ["psy_beh_001", "psy_anx_001", "psy_cbt_001"]
+  },
+  {
+    "knowledge_id": "psy_dbt_001",
+    "topic": "DBT",
+    "subtopic": "Wise Mind and Opposite Action",
+    "concept_title": "Balancing Emotion Mind and Reasonable Mind",
+    "detailed_explanation": "Dialectical Behaviour Therapy (DBT) describes three mental states: Reasonable Mind (pure logic), Emotion Mind (driven by intense feeling), and Wise Mind—the grounded middle where facts and emotional wisdom both count. When an emotion urges unhelpful action (like hiding when only mildly anxious), Opposite Action gently acts counter to the urge.",
+    "practical_examples": [
+      "Feeling the urge to isolate after a hard day, and instead sitting in a shared room or texting a trusted friend.",
+      "Reflection exercise: Ask 'What is my Emotion Mind screaming right now, what does Reasonable Mind see, and what is one Wise Mind step?'"
+    ],
+    "psychological_approach": "DBT",
+    "source_title": "DBT Skills Training Manual (2nd ed.)",
+    "author": "Marsha M. Linehan",
+    "publication_year": "2015",
+    "source_url": "Bibliographic reference: Guilford Press (2015)",
+    "publication_type": "Book (attributed educational summary)",
+    "licence": "Attributed paraphrase/educational summary only; no verbatim copyrighted book text reproduced.",
+    "keywords": "dbt wise mind opposite action emotion mind dialectics",
+    "related_concepts": ["psy_dbt_002", "psy_emo_001", "psy_rel_001"]
+  },
+  {
+    "knowledge_id": "psy_dbt_002",
+    "topic": "DBT",
+    "subtopic": "Distress tolerance (TIPP & STOP)",
+    "concept_title": "Surviving Acute Distress Without Making It Worse",
+    "detailed_explanation": "DBT distress tolerance focuses on getting through intense emotional crises safely without impulsive actions. The STOP skill (Stop, Take a step back, Observe, Proceed mindfully) and TIPP body-regulation cues (temperature shift, brief intense movement, paced breathing, paired muscle relaxation) lower physiological spikes fast.",
+    "practical_examples": [
+      "Splashing cool water on your face and slowing exhales to 6 seconds before replying during an argument.",
+      "Reflection exercise: Practice STOP the next time distress spikes—pause 10 seconds before typing or speaking."
+    ],
+    "psychological_approach": "DBT",
+    "source_title": "DBT Skills Training Manual (2nd ed.)",
+    "author": "Marsha M. Linehan",
+    "publication_year": "2015",
+    "source_url": "Bibliographic reference: Guilford Press (2015)",
+    "publication_type": "Book (attributed educational summary)",
+    "licence": "Attributed paraphrase/educational summary only; no verbatim copyrighted book text reproduced.",
+    "keywords": "dbt distress tolerance stop tipp crisis panic paced breathing calm",
+    "related_concepts": ["psy_emo_002", "psy_cop_001", "psy_dbt_001"]
+  },
+  {
+    "knowledge_id": "psy_act_001",
+    "topic": "ACT",
+    "subtopic": "Cognitive defusion and acceptance",
+    "concept_title": "Stepping Back from Hooked Thoughts",
+    "detailed_explanation": "Acceptance and Commitment Therapy (ACT) builds psychological flexibility: making room for uncomfortable feelings instead of fighting them, and seeing thoughts as words passing through awareness rather than commands you must obey (cognitive defusion). Adding 'I am having the thought that...' creates immediate breathing room.",
+    "practical_examples": [
+      "Shifting from 'I'm going to fail' to 'I notice my mind is telling me the failure story again.'",
+      "Reflection exercise: Take a sticky self-critical thought and prefix it with 'I notice I am having the thought that...'"
+    ],
+    "psychological_approach": "ACT",
+    "source_title": "The Happiness Trap: How to Stop Struggling and Start Living",
+    "author": "Russ Harris",
+    "publication_year": "2008",
+    "source_url": "Bibliographic reference: Trumpeter / Shambhala (2008)",
+    "publication_type": "Book (attributed educational summary)",
+    "licence": "Attributed paraphrase/educational summary only; no verbatim copyrighted book text reproduced.",
+    "keywords": "act defusion acceptance psychological flexibility thoughts struggle",
+    "related_concepts": ["psy_act_002", "psy_over_002", "psy_mind_001"]
+  },
+  {
+    "knowledge_id": "psy_act_002",
+    "topic": "ACT",
+    "subtopic": "Values-guided committed action",
+    "concept_title": "Values as a Compass When Feelings Fluctuate",
+    "detailed_explanation": "In ACT, goals are items you check off, whereas values are chosen directions (like being caring, curious, dependable, or creative). Even when anxiety or low mood shows up, taking one small step aligned with your values brings dignity and direction without waiting for discomfort to disappear first.",
+    "practical_examples": [
+      "Feeling nervous before calling a grandparent, yet making the 5-minute call because family care is a core value.",
+      "Reflection exercise: Name one personal value (e.g., curiosity, kindness, reliability) and one 10-minute action that reflects it today."
+    ],
+    "psychological_approach": "ACT",
+    "source_title": "The Happiness Trap: How to Stop Struggling and Start Living",
+    "author": "Russ Harris",
+    "publication_year": "2008",
+    "source_url": "Bibliographic reference: Trumpeter / Shambhala (2008)",
+    "publication_type": "Book (attributed educational summary)",
+    "licence": "Attributed paraphrase/educational summary only; no verbatim copyrighted book text reproduced.",
+    "keywords": "act values committed action meaning direction purpose",
+    "related_concepts": ["psy_per_002", "psy_act_001", "psy_mot_001"]
+  },
+  {
+    "knowledge_id": "psy_cop_001",
+    "topic": "Coping strategies",
+    "subtopic": "Problem-focused vs. emotion-focused coping",
+    "concept_title": "Matching Coping Style to Controllability",
+    "detailed_explanation": "Effective coping matches the tool to what can be changed. Problem-focused coping (planning, breaking tasks down, asking for practical help) works best when a situation is changeable; emotion-focused coping (soothing, grounding, social comfort, reframing) helps most when a stressor cannot be altered immediately.",
+    "practical_examples": [
+      "Breaking a 20-page assignment into section deadlines (problem-focused) while using slow breathing while waiting for exam results (emotion-focused).",
+      "Reflection exercise: Ask 'Is this part changeable right now?' Use planning for changeable parts and soothing/support for the unchangeable."
+    ],
+    "psychological_approach": "Coping & Health Psychology",
+    "source_title": "Stress, Coping and Mental Wellbeing Tips",
+    "author": "NHS (UK National Health Service)",
+    "publication_year": "2023",
+    "source_url": "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/",
+    "publication_type": "NHS Educational Resource",
+    "licence": "Open educational health summary with attribution.",
+    "keywords": "coping strategies problem focused emotion focused control planning soothing",
+    "related_concepts": ["psy_cop_002", "psy_str_001", "psy_dbt_002"]
+  },
+  {
+    "knowledge_id": "psy_cop_002",
+    "topic": "Coping strategies",
+    "subtopic": "Somatic grounding and paced breathing",
+    "concept_title": "Physiological Down-Regulation Through Breath",
+    "detailed_explanation": "Slow, unhurried breathing with a slightly longer exhale than inhale (for example, inhaling gently for 4 seconds and exhaling for 6 seconds) stimulates calming parasympathetic activity, lowers heart rate, and signals safety to the nervous system.",
+    "practical_examples": [
+      "Doing 6 cycles of 4-second inhale / 6-second exhale at your desk before an exam or difficult call.",
+      "Reflection exercise: Try 4–6 breathing for one minute right now and note whether shoulder or jaw tension shifts even slightly."
+    ],
+    "psychological_approach": "Somatic / DBT / Coping",
+    "source_title": "Doing What Matters in Times of Stress: Grounding Exercises",
+    "author": "World Health Organization",
+    "publication_year": "2020",
+    "source_url": "https://www.who.int/publications/i/item/9789240003927",
+    "publication_type": "WHO Open-Access Guide",
+    "licence": "Open-access educational summary (CC BY-NC-SA 3.0 IGO).",
+    "keywords": "breathing grounding calm relax exhale panic stress relief",
+    "related_concepts": ["psy_emo_002", "psy_dbt_002", "psy_slp_002"]
+  },
+  {
+    "knowledge_id": "psy_grf_001",
+    "topic": "Grief and emotional adjustment",
+    "subtopic": "Dual Process Model of grief",
+    "concept_title": "Oscillating Between Loss and Daily Restoration",
+    "detailed_explanation": "Grief and major life transitions (bereavement, breakups, relocation, lost plans) do not follow neat linear stages. The Dual Process Model shows healthy adjustment naturally moves back and forth between loss-oriented moments (crying, remembering, feeling the absence) and restoration-oriented moments (handling daily routines, resting, trying new roles).",
+    "practical_examples": [
+      "Feeling deeply tearful in the morning, yet laughing briefly at lunch—both are normal parts of adjustment, not disloyalty or regression.",
+      "Reflection exercise: Allow yourself time for both grieving what changed and small restorative breaks without judging either shift."
+    ],
+    "psychological_approach": "Grief & Adjustment Psychology",
+    "source_title": "The Dual Process Model of Coping with Bereavement (Death Studies)",
+    "author": "Margaret Stroebe and Henk Schut",
+    "publication_year": "1999",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/",
+    "publication_type": "Peer-Reviewed Research Summary",
+    "licence": "Attributed educational summary only.",
+    "keywords": "grief loss bereavement breakup transition adjustment sadness mourning",
+    "related_concepts": ["psy_grf_002", "psy_self_002", "psy_cop_001"]
+  },
+  {
+    "knowledge_id": "psy_grf_002",
+    "topic": "Grief and emotional adjustment",
+    "subtopic": "Supporting adjustment to major change",
+    "concept_title": "Pacing Expectations During Major Transitions",
+    "detailed_explanation": "During grief or major life change, cognitive capacity and energy often dip temporarily. Practical support—allowing extra rest, accepting help with routine chores, keeping gentle structure, and talking with someone patient—protects wellbeing while life reorganises around the change.",
+    "practical_examples": [
+      "Telling a trusted friend 'I don't need advice right now, just company on a walk.'",
+      "Reflection exercise: Identify one non-urgent demand you can pause this week while adjusting to a recent change."
+    ],
+    "psychological_approach": "Adjustment & Supportive Psychology",
+    "source_title": "Grief After Bereavement or Loss — NHS Mental Health",
+    "author": "NHS (UK National Health Service)",
+    "publication_year": "2023",
+    "source_url": "https://www.nhs.uk/mental-health/feelings-symptoms-behaviours/feelings-and-symptoms/grief-bereavement-loss/",
+    "publication_type": "NHS Educational Resource",
+    "licence": "Open educational health summary with attribution.",
+    "keywords": "grief adjustment change loss rest support bereavement",
+    "related_concepts": ["psy_grf_001", "psy_soc_002", "psy_self_002"]
+  },
+  {
+    "knowledge_id": "psy_per_001",
+    "topic": "Personal development",
+    "subtopic": "Growth mindset and skill building",
+    "concept_title": "Viewing Ability as Trainable Through Feedback",
+    "detailed_explanation": "Personal growth thrives when mistakes and effort are seen as information about what to adjust next rather than fixed proof of inadequacy. Pairing honest self-reflection with specific, repeatable micro-habits builds durable confidence over time.",
+    "practical_examples": [
+      "Reviewing a setback by asking 'What is one skill or preparation habit I can strengthen next time?'",
+      "Reflection exercise: Note one small thing you handled better this month than six months ago, even if it felt minor."
+    ],
+    "psychological_approach": "Developmental & Educational Psychology",
+    "source_title": "5 Steps to Mental Wellbeing",
+    "author": "NHS (UK National Health Service)",
+    "publication_year": "2023",
+    "source_url": "https://www.nhs.uk/mental-health/self-help/guides-tools-and-activities/five-steps-to-mental-wellbeing/",
+    "publication_type": "NHS Educational Resource",
+    "licence": "Open educational health summary with attribution.",
+    "keywords": "personal development growth habits learning reflection resilience",
+    "related_concepts": ["psy_per_002", "psy_mot_002", "psy_self_001"]
+  },
+  {
+    "knowledge_id": "psy_per_002",
+    "topic": "Personal development",
+    "subtopic": "Reflective journaling and meaning",
+    "concept_title": "Structured Self-Reflection Builds Clarity",
+    "detailed_explanation": "Expressive and reflective writing helps organise tangled emotional experiences into coherent narratives, clarify personal values, and surface recurring triggers. Over weeks, tracking patterns alongside sleep, mood, and daily habits makes self-knowledge concrete rather than guesswork.",
+    "practical_examples": [
+      "Writing 3 sentences each evening: what weighed on me, what helped, and one value I want to honour tomorrow.",
+      "Reflection exercise: Look back at your last week of mood or journal notes and spot one situation that consistently lifted or drained energy."
+    ],
+    "psychological_approach": "Reflective & Positive Psychology",
+    "source_title": "Writing About Emotional Experiences as a Therapeutic Process (Psychological Science)",
+    "author": "James W. Pennebaker",
+    "publication_year": "1997",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/",
+    "publication_type": "Peer-Reviewed Research Summary",
+    "licence": "Attributed educational summary only.",
+    "keywords": "reflection journaling self-awareness meaning clarity habits growth",
+    "related_concepts": ["psy_act_002", "psy_per_001", "psy_mot_001"]
+  }
+]

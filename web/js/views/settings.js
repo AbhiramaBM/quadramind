@@ -32,35 +32,62 @@ export async function settingsView(view) {
   rate.addEventListener("input", () => { rateLabel.textContent = `${Number(rate.value).toFixed(1)}x`; voicePrefs.rate = Number(rate.value); });
   rate.addEventListener("change", () => put({ voice_rate: Number(rate.value) }));
 
+  const verifyStatus = h("div", { class: "row wrap" },
+    u.email_verified
+      ? h("span", { class: "tag ok" }, "Email verified")
+      : [
+          h("span", { class: "tag warn" }, "Email not verified"),
+          h("button", {
+            class: "btn sm", type: "button",
+            onclick: async () => {
+              try {
+                const r = await api("/api/auth/send-verification", { method: "POST" });
+                toast(r.note || "Verification token issued.");
+              } catch (e) { toast(e.message); }
+            },
+          }, "Send verification link"),
+          h("a", { class: "small", href: "#/verify-email" }, "Enter token"),
+        ]);
+
   const cards = [
-    h("div", { class: "card stack" }, h("h3", {}, "Profile"), h("label", { class: "field" }, "First name", name),
+    h("div", { class: "card stack" }, h("h3", {}, "Profile & Verification"),
+      h("label", { class: "field" }, "First name", name),
       h("label", { class: "field" }, "Email", h("input", { class: "input", value: u.email, disabled: true })),
-      h("label", { class: "field" }, "Language I talk in", lang),
+      verifyStatus,
+      h("label", { class: "field" }, "Language preference", lang),
       h("div", {}, h("button", { class: "btn", type: "button", onclick: () => put({ name: name.value }) }, "Save name"))),
     h("div", { class: "card stack" }, h("h3", {}, "Appearance"),
       h("div", { class: "row" }, ["light", "dark"].map((t) => h("button", { class: "btn", type: "button", onclick: () => { setTheme(t); render(); } }, t === "light" ? "Light theme" : "Dark theme")))),
     h("div", { class: "card stack" }, h("h3", {}, "Voice"),
       sw("read_aloud", "Read companion replies aloud automatically"),
-      h("label", { class: "field" }, "Voice", voiceSel), h("label", { class: "field" }, "Speaking speed ", rateLabel, rate),
+      h("label", { class: "field" }, "Voice", voiceSel),
+      h("label", { class: "field" }, "Speaking speed ", rateLabel, rate),
       h("div", { class: "row wrap" }, h("button", { class: "btn", type: "button", onclick: () => tts.speak(SAMPLE[code()] || SAMPLE.en, code()) }, "Hear a sample"), h("button", { class: "btn ghost", type: "button", onclick: () => tts.stop() }, "Stop")),
-      h("p", { class: "small" }, voiceInfo.stt ? "Voice input: local speech recognition (faster-whisper) is active. Audio stays on this computer." : "Voice input: no local speech recognition is installed, so the browser's own speech service is used where it has one. That may send audio to the browser vendor. See the README to install the local option."),
-      h("p", { class: "tiny muted" }, "Spoken replies use voices installed on this device. Missing languages can be added in your system's speech settings.")),
-    h("div", { class: "card stack" }, h("h3", {}, "Privacy and consent"),
-      h("p", { class: "small muted" }, `You agreed to the privacy terms (version ${u.consent_version}). Everything is stored in a database file on this computer and is not sent to an online AI service.`),
-      sw("save_chats", "Keep companion chat history"), sw("save_reports", "Keep assessment reports"),
+      h("p", { class: "small" }, voiceInfo.stt ? "Voice input: local speech recognition (faster-whisper) is active." : "Voice input: browser speech service fallback."),
+      h("p", { class: "tiny muted" }, "Spoken replies use voices installed on your device.")),
+    h("div", { class: "card stack" }, h("h3", {}, "Privacy & Data"),
+      h("p", { class: "small muted" }, `Consent version ${u.consent_version}. Your data is stored in SQLite on this server.`),
+      sw("save_chats", "Keep companion chat history"),
+      sw("save_reports", "Keep assessment reports"),
       h("div", { class: "row wrap" },
-        h("a", { class: "btn", href: "/api/account/export", download: "quadramind-export.json" }, "Download all my data"),
-        h("button", { class: "btn danger", type: "button", onclick: async () => { if (confirm("Delete all chats, reports, check-ins, journal entries and activity history? Your account stays.")) { await api("/api/account/data", { method: "DELETE" }); toast("Content deleted."); } } }, "Delete my content"))),
-    h("div", { class: "card stack" }, h("h3", {}, "Password"), h("label", { class: "field" }, "Current password", cur), h("label", { class: "field" }, "New password ", h("span", { class: "hint" }, "(at least 8 characters)"), nw),
+        h("a", { class: "btn", href: "/api/account/export", download: "quadraminds-export.json" }, "Download all my data"),
+        h("button", { class: "btn danger", type: "button", onclick: async () => { if (confirm("Delete all chats, reports, check-ins, journal entries and self-care history? Your account stays.")) { await api("/api/account/data", { method: "DELETE" }); toast("Content deleted."); } } }, "Delete my content"))),
+    h("div", { class: "card stack" }, h("h3", {}, "Password"),
+      h("label", { class: "field" }, "Current password", cur),
+      h("label", { class: "field" }, "New password ", h("span", { class: "hint" }, "(at least 8 characters)"), nw),
       h("div", {}, h("button", { class: "btn", type: "button", onclick: async () => { try { await api("/api/account/password", { method: "POST", body: { current: cur.value, new: nw.value } }); cur.value = nw.value = ""; toast("Password changed."); } catch (e) { toast(e.message); } } }, "Change password"))),
-    h("div", { class: "card stack" }, h("h3", {}, "AI status"),
-      h("p", { class: "small" }, s && s.ai.up ? (s.ai.model_ready ? "The local AI is running and ready." : "Ollama is running but the chosen model is not downloaded.") : "Ollama is not reachable."),
-      u.is_admin ? h("p", { class: "small" }, "Model choice and diagnostics are on the ", h("a", { href: "#/health" }, "System Health"), " page.") : h("p", { class: "tiny muted" }, "Model settings are managed by the person who runs this computer.")),
-    h("div", { class: "card stack" }, h("h3", {}, "Session and account"),
+    h("div", { class: "card stack" }, h("h3", {}, "Knowledge & Companion Engine"),
+      h("p", { class: "small" }, s?.knowledge ? `Curated Psychology Knowledge Base active (${s.knowledge.entries} entries, ${s.knowledge.verified} verified across ${s.knowledge.topics} topics).` : "Knowledge Base status unavailable."),
+      h("p", { class: "small muted" }, s?.llm?.configured ? "Optional hosted response adapter is configured." : "Running in transparent retrieval-only mode (BM25 + TF-IDF)."),
+      u.is_admin ? h("p", { class: "small" }, "Manage knowledge entries and diagnostics on ", h("a", { href: "#/knowledge" }, "Psychology KB"), " and ", h("a", { href: "#/health" }, "System Health"), ".") : null),
+    h("div", { class: "card stack" }, h("h3", {}, "Session & Account"),
       h("div", {}, h("button", { class: "btn", type: "button", onclick: async () => { await api("/api/auth/logout", { method: "POST" }); setUser(null); go("/login"); } }, "Sign out")),
-      h("details", {}, h("summary", { class: "small", style: { color: "var(--danger)" } }, "Delete my account"), h("div", { class: "stack", style: { marginTop: "10px" } },
-        h("p", { class: "small muted" }, "This permanently removes your account and everything stored for it."), delpw,
-        h("div", {}, h("button", { class: "btn danger", type: "button", onclick: async () => { try { await api("/api/account/delete", { method: "POST", body: { password: delpw.value } }); setUser(null); go("/login"); } catch (e) { toast(e.message); } } }, "Delete account forever"))))),
+      h("details", {}, h("summary", { class: "small", style: { color: "var(--danger)" } }, "Delete my account"),
+        h("div", { class: "stack", style: { marginTop: "10px" } },
+          h("p", { class: "small muted" }, "This permanently removes your account and all stored data."),
+          delpw,
+          h("div", {}, h("button", { class: "btn danger", type: "button", onclick: async () => { try { await api("/api/account/delete", { method: "POST", body: { password: delpw.value } }); setUser(null); go("/login"); } catch (e) { toast(e.message); } } }, "Delete account forever"))))),
   ];
+
   view.append(h("div", { class: "hero" }, h("h1", {}, "Settings")), h("div", { class: "stack lg" }, cards));
 }

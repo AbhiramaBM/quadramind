@@ -6,6 +6,8 @@ import { app } from "../app.js";
 const EMOTIONS = ["sad", "anxious", "stressed", "angry", "lonely", "tired", "calm", "hopeful", "happy", "grateful", "confused", "proud"];
 
 export async function journalView(view) {
+  const promptsRes = await api("/api/journal/prompts").catch(() => ({ prompts: [] }));
+  const prompts = promptsRes.prompts || [];
   const f = { q: "", tag: "", start: "", end: "" };
   let editing = null, offset = 0;
   const PAGE = 15;
@@ -18,19 +20,40 @@ export async function journalView(view) {
     editing = entry ? entry.id : null;
     const st = { tags: new Set(entry ? entry.tags : []), mood: entry ? entry.mood : null };
     const title = h("input", { class: "input", placeholder: "Title (optional)", maxlength: 120, value: entry ? entry.title : "" });
-    const body = h("textarea", { class: "input", rows: 7, placeholder: "Write freely. This stays on this computer.", maxlength: 20000 });
+    const body = h("textarea", { class: "input", rows: 7, placeholder: "Write freely. Your journal persists locally in your database.", maxlength: 20000 });
     body.value = entry ? entry.body : "";
     const priv = h("input", { type: "checkbox", checked: entry ? entry.private : false });
-    editor.replaceChildren(h("h3", {}, entry ? "Edit entry" : "New entry"), title, body,
-      h("div", { class: "pills" }, EMOTIONS.map((g) => h("button", { type: "button", class: "chip" + (st.tags.has(g) ? " on" : ""), "aria-pressed": String(st.tags.has(g)), onclick: (e) => { st.tags.has(g) ? st.tags.delete(g) : st.tags.add(g); e.currentTarget.classList.toggle("on"); } }, g))),
-      h("label", { class: "switch" }, priv, h("span", { class: "small" }, "Private entry. It is kept out of AI analysis and shows no preview in lists.")),
-      h("div", { class: "row wrap" }, micWidget(() => app.user.language, (t) => { body.value = (body.value + " " + t).trim(); }),
-        h("button", { class: "btn primary", type: "button", onclick: async () => {
-          if (!body.value.trim()) return toast("Write something first.");
-          const b = { title: title.value, body: body.value, tags: [...st.tags], private: priv.checked, mood: st.mood };
-          try { editing ? await api("/api/journal/" + editing, { method: "PUT", body: b }) : await api("/api/journal", { method: "POST", body: b }); toast("Saved."); drawEditor(null); offset = 0; await load(true); }
-          catch (x) { toast(x.message); }
-        } }, entry ? "Update entry" : "Save entry"),
+
+    const promptPills = prompts.length ? h("div", { class: "stack", style: { gap: "6px" } },
+      h("span", { class: "tiny muted" }, "Reflection prompts (click to use):"),
+      h("div", { class: "followups" }, prompts.map((pText) => h("button", {
+        type: "button", class: "followup-btn",
+        onclick: () => { body.value = (body.value ? body.value + "\n\n" : "") + pText + "\n"; body.focus(); },
+      }, pText)))) : null;
+
+    editor.replaceChildren(
+      h("h3", {}, entry ? "Edit entry" : "New entry"),
+      promptPills,
+      title,
+      body,
+      h("div", { class: "pills" }, EMOTIONS.map((g) => h("button", {
+        type: "button", class: "chip" + (st.tags.has(g) ? " on" : ""), "aria-pressed": String(st.tags.has(g)),
+        onclick: (e) => { st.tags.has(g) ? st.tags.delete(g) : st.tags.add(g); e.currentTarget.classList.toggle("on"); },
+      }, g))),
+      h("label", { class: "switch" }, priv, h("span", { class: "small" }, "Private entry. Excluded from theme reflection and previews.")),
+      h("div", { class: "row wrap" },
+        micWidget(() => app.user.language, (t) => { body.value = (body.value + " " + t).trim(); }),
+        h("button", {
+          class: "btn primary", type: "button",
+          onclick: async () => {
+            if (!body.value.trim()) return toast("Write something first.");
+            const b = { title: title.value, body: body.value, tags: [...st.tags], private: priv.checked, mood: st.mood };
+            try {
+              editing ? await api("/api/journal/" + editing, { method: "PUT", body: b }) : await api("/api/journal", { method: "POST", body: b });
+              toast("Saved."); drawEditor(null); offset = 0; await load(true);
+            } catch (x) { toast(x.message); }
+          },
+        }, entry ? "Update entry" : "Save entry"),
         entry ? h("button", { class: "btn ghost", type: "button", onclick: () => drawEditor(null) }, "Cancel") : null));
   }
 
@@ -44,7 +67,7 @@ export async function journalView(view) {
       h("button", { class: "btn ghost sm", type: "button", "aria-label": "Edit entry", onclick: async () => { drawEditor(await api("/api/journal/" + j.id)); editor.scrollIntoView({ behavior: "smooth" }); } }, icon("edit", 16)),
       h("button", { class: "btn ghost sm danger", type: "button", "aria-label": "Delete entry", onclick: async () => { if (confirm("Delete this entry?")) { await api("/api/journal/" + j.id, { method: "DELETE" }); load(true); } } }, icon("trash", 16))));
     const prev = reset ? [] : [...listBox.querySelectorAll(".item")];
-    listBox.replaceChildren(...prev, ...rows, rows.length === 0 && reset ? empty(f.q || f.tag || f.start || f.end ? "Nothing matches these filters." : "No entries yet. Your first one goes in the box above.") : null,
+    listBox.replaceChildren(...prev, ...rows, rows.length === 0 && reset ? empty(f.q || f.tag || f.start || f.end ? "Nothing matches these filters." : "No entries yet.") : null,
       offset + r.items.length < r.total ? h("button", { class: "btn", type: "button", onclick: () => { offset += PAGE; load(false); } }, `Show more (${r.total - offset - r.items.length} left)`) : null);
   }
 
@@ -58,15 +81,22 @@ export async function journalView(view) {
 
   const days = h("select", { class: "input", style: { width: "auto" }, "aria-label": "Period" }, [[7, "last 7 days"], [30, "last 30 days"], [90, "last 90 days"]].map(([v, l]) => h("option", { value: v, selected: v === 30 }, l)));
   const out = h("div");
-  aiBox.append(h("h3", {}, "Look back with the local AI"), h("p", { class: "small muted" }, "Nothing is analysed unless you press the button. Private entries are never included. The AI only shows a theme if it can quote your own words."),
-    h("div", { class: "row wrap" }, days, h("button", { class: "btn", type: "button", onclick: async (e) => {
-      const btn = e.currentTarget;
-      btn.disabled = true; out.replaceChildren(loading("Reading your entries on this computer…"));
-      try { out.replaceChildren(renderAnalysis(await api("/api/journal/analyze", { method: "POST", body: { days: Number(days.value) } }))); } catch (x) { out.replaceChildren(errorBox(x)); }
-      btn.disabled = false;
-    } }, "Find themes and patterns")), out);
+  aiBox.append(
+    h("h3", {}, "Reflect on recurring themes"),
+    h("p", { class: "small muted" }, "Runs only when requested. Private entries are never included, and every theme cites your exact words."),
+    h("div", { class: "row wrap" }, days, h("button", {
+      class: "btn", type: "button",
+      onclick: async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true; out.replaceChildren(loading("Reviewing non-private entries..."));
+        try { out.replaceChildren(renderAnalysis(await api("/api/journal/analyze", { method: "POST", body: { days: Number(days.value) } }))); } catch (x) { out.replaceChildren(errorBox(x)); }
+        btn.disabled = false;
+      },
+    }, "Find themes and patterns")),
+    out);
 
-  view.append(h("div", { class: "hero" }, h("h1", {}, "Personal Journal"), h("p", { class: "muted" }, "A private place to write things down.")),
+  view.append(
+    h("div", { class: "hero" }, h("h1", {}, "Personal Journal"), h("p", { class: "muted" }, "Write, search, filter by date or feeling, and reflect with guided prompts.")),
     h("div", { class: "stack lg" }, editor, h("div", { class: "stack" }, h("h3", {}, "Your entries"), h("div", { class: "row wrap" }, q, tag, from, to, h("button", { class: "btn", type: "button", onclick: apply }, icon("search", 16), "Search")), listBox), aiBox));
   drawEditor(null);
   await load(true);
@@ -74,9 +104,11 @@ export async function journalView(view) {
 
 function renderAnalysis(r) {
   const list = (t, items) => items.length ? h("div", { class: "stack", style: { gap: "8px" } }, h("h3", {}, t), items.map((i) => h("div", { class: "finding" }, h("p", {}, i.text), h("div", { class: "quote" }, `“${i.quote}” `, h("span", { class: "tiny muted" }, i.date))))) : null;
-  return h("div", { class: "stack" }, h("p", { class: "tiny muted" }, `Looked at ${r.entries_used} entries. ${r.removed ? r.removed + " suggestion" + (r.removed > 1 ? "s were" : " was") + " removed because it could not be tied to your words. " : ""}${r.note}`),
+  return h("div", { class: "stack" },
+    h("p", { class: "tiny muted" }, `Looked at ${r.entries_used} entries. ${r.note}`),
     r.summary ? h("div", { class: "card soft" }, h("h3", {}, "Summary"), h("p", {}, r.summary)) : null,
-    list("Recurring themes", r.themes), list("Emotional patterns", r.patterns),
-    r.questions.length ? h("div", { class: "stack", style: { gap: "6px" } }, h("h3", {}, "Questions to reflect on"), r.questions.map((q) => h("p", {}, "• " + q))) : null,
-    !r.themes.length && !r.patterns.length ? empty("No themes could be tied to your exact words this time. More or longer entries usually help.") : null);
+    list("Recurring themes", r.themes),
+    list("Emotional patterns", r.patterns),
+    r.kb_references && r.kb_references.length ? h("div", { class: "row wrap" }, h("span", { class: "tiny muted" }, "Related knowledge:"), r.kb_references.map((k) => h("a", { class: "chip", href: `#/knowledge?topic=${encodeURIComponent(k.topic)}`, style: { fontSize: "12px", textDecoration: "none" } }, `${k.concept_title} (${k.topic})`))) : null,
+    r.questions.length ? h("div", { class: "stack", style: { gap: "6px" } }, h("h3", {}, "Questions to reflect on"), r.questions.map((q) => h("p", {}, "• " + q))) : null);
 }

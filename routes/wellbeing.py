@@ -1,24 +1,34 @@
 import json
+import re
 import time
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
-import re
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 
 import db
 import ratelimit
-from ai import lang as L, ollama, prompts
+from ai import companion_engine, llm_adapter, nlp
 from assess import report as report_mod
 from auth import current_user
+from engine import retrieval
 
 router = APIRouter(prefix="/api")
 DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 MOOD_TAGS = ["work", "study", "family", "friends", "health", "sleep", "money", "alone", "tired", "calm"]
+HABIT_TAGS = ["exercise", "hydration", "breaks", "sunlight", "reading", "journaling", "breathing", "social"]
 EMOTION_TAGS = ["sad", "anxious", "stressed", "angry", "lonely", "tired", "calm", "hopeful", "happy", "grateful", "confused", "proud"]
 WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+REFLECTION_PROMPTS = [
+    "What felt most draining today, and what gave you even 5% more steadiness?",
+    "If a close friend had the exact week you just had, what would you say to them?",
+    "What thought kept replaying today—and what is one concrete fact that softens or balances it?",
+    "Which small habit (rest, water, movement, boundary) helped most recently?",
+    "What is in your control tomorrow morning, and what can you set down for tonight?",
+]
 
 
 class MoodIn(BaseModel):
@@ -27,6 +37,9 @@ class MoodIn(BaseModel):
     intensity: Optional[int] = Field(default=None, ge=1, le=5)
     energy: Optional[int] = Field(default=None, ge=1, le=5)
     sleep: Optional[int] = Field(default=None, ge=1, le=5)
+    stress: Optional[int] = Field(default=None, ge=1, le=5)
+    sleep_hours: Optional[float] = Field(default=None, ge=0.0, le=24.0)
+    habits: List[str] = Field(default_factory=list, max_length=8)
     tags: List[str] = Field(default_factory=list, max_length=8)
     note: str = Field(default="", max_length=500)
 
@@ -67,9 +80,14 @@ def _clean_tags(tags, allowed):
 @router.get("/mood")
 def moods(days: int = Query(90, ge=1, le=800), u=Depends(current_user)):
     since = (date.today() - timedelta(days=days)).isoformat()
-    rows = db.many("select day, mood, intensity, energy, sleep, tags, note from moods where user_id=? and day>=? order by day", (u["id"], since))
+    rows = db.many(
+        "select day, mood, intensity, energy, sleep, stress, sleep_hours, habits, tags, note "
+        "from moods where user_id=? and day>=? order by day",
+        (u["id"], since),
+    )
     for r in rows:
-        r["tags"] = [t for t in r["tags"].split(",") if t]
+        r["tags"] = [t for t in (r.get("tags") or "").split(",") if t]
+        r["habits"] = [h for h in (r.get("habits") or "").split(",") if h]
     return rows
 
 
@@ -79,11 +97,14 @@ def put_mood(p: MoodIn, u=Depends(current_user)):
     if p.day > date.today().isoformat():
         raise HTTPException(400, "You can only check in for today or a past day.")
     tags = ",".join(_clean_tags(p.tags, MOOD_TAGS))
+    habits = ",".join(_clean_tags(p.habits, HABIT_TAGS))
     db.run(
-        "insert into moods (user_id, day, mood, intensity, energy, sleep, tags, note) values (?,?,?,?,?,?,?,?) "
+        "insert into moods (user_id, day, mood, intensity, energy, sleep, stress, sleep_hours, habits, tags, note) "
+        "values (?,?,?,?,?,?,?,?,?,?,?) "
         "on conflict(user_id, day) do update set mood=excluded.mood, intensity=excluded.intensity, energy=excluded.energy, "
-        "sleep=excluded.sleep, tags=excluded.tags, note=excluded.note",
-        (u["id"], p.day, p.mood, p.intensity, p.energy, p.sleep, tags, p.note.strip()),
+        "sleep=excluded.sleep, stress=excluded.stress, sleep_hours=excluded.sleep_hours, habits=excluded.habits, "
+        "tags=excluded.tags, note=excluded.note",
+        (u["id"], p.day, p.mood, p.intensity, p.energy, p.sleep, p.stress, p.sleep_hours, habits, tags, p.note.strip()),
     )
     return {"ok": True}
 
@@ -96,7 +117,6 @@ def del_mood(day: str, u=Depends(current_user)):
 
 
 def _trend(rows):
-    """Average of the last 7 days against the 7 before. Only when both halves have at least 3 check-ins."""
     t = date.today()
     cut1, cut2 = (t - timedelta(days=6)).isoformat(), (t - timedelta(days=13)).isoformat()
     a = [r["mood"] for r in rows if r["day"] >= cut1]
@@ -110,14 +130,22 @@ def _mood_stats(rows):
     dist = Counter(r["mood"] for r in rows)
     by_day = defaultdict(list)
     tags = defaultdict(list)
+    habits = Counter()
+    sleep_vals = [r["sleep_hours"] for r in rows if r.get("sleep_hours") is not None]
+    stress_vals = [r["stress"] for r in rows if r.get("stress") is not None]
     for r in rows:
         by_day[date.fromisoformat(r["day"]).weekday()].append(r["mood"])
         for tg in r["tags"]:
             tags[tg].append(r["mood"])
+        for hb in r.get("habits") or []:
+            habits[hb] += 1
     overall = sum(r["mood"] for r in rows) / len(rows) if rows else None
     return {
         "count": len(rows),
         "average": round(overall, 2) if overall else None,
+        "avg_sleep_hours": round(sum(sleep_vals) / len(sleep_vals), 1) if sleep_vals else None,
+        "avg_stress": round(sum(stress_vals) / len(stress_vals), 2) if stress_vals else None,
+        "habits": [{"habit": k, "count": v} for k, v in habits.most_common(8)],
         "distribution": [{"mood": m, "count": dist.get(m, 0)} for m in range(1, 6)],
         "weekday": [{"day": WEEKDAYS[i], "avg": round(sum(v) / len(v), 2), "n": len(v)} for i, v in sorted(by_day.items()) if len(v) >= 2],
         "tags": sorted([{"tag": k, "n": len(v), "avg": round(sum(v) / len(v), 2)} for k, v in tags.items() if len(v) >= 3], key=lambda x: x["avg"]),
@@ -137,13 +165,25 @@ def mood_insights(u=Depends(current_user)):
 # ---------------- journal ----------------
 
 def _journal_row(r, full=False):
-    out = {"id": r["id"], "created": r["created"], "updated": r["updated"], "title": r["title"], "mood": r["mood"],
-           "tags": [t for t in r["tags"].split(",") if t], "private": bool(r["private"])}
+    out = {
+        "id": r["id"],
+        "created": r["created"],
+        "updated": r["updated"],
+        "title": r["title"],
+        "mood": r["mood"],
+        "tags": [t for t in r["tags"].split(",") if t],
+        "private": bool(r["private"]),
+    }
     if full:
         out["body"] = r["body"]
     else:
         out["preview"] = "" if r["private"] else r["body"][:140]
     return out
+
+
+@router.get("/journal/prompts")
+def journal_prompts(u=Depends(current_user)):
+    return {"prompts": REFLECTION_PROMPTS}
 
 
 @router.get("/journal")
@@ -179,8 +219,10 @@ def journal_one(jid: int, u=Depends(current_user)):
 @router.post("/journal")
 def journal_new(p: JournalIn, u=Depends(current_user)):
     now = time.time()
-    jid = db.run("insert into journal (user_id, created, updated, title, body, mood, tags, private) values (?,?,?,?,?,?,?,?)",
-                 (u["id"], now, now, p.title.strip(), p.body, p.mood, ",".join(_clean_tags(p.tags, EMOTION_TAGS)), int(p.private)))
+    jid = db.run(
+        "insert into journal (user_id, created, updated, title, body, mood, tags, private) values (?,?,?,?,?,?,?,?)",
+        (u["id"], now, now, p.title.strip(), p.body, p.mood, ",".join(_clean_tags(p.tags, EMOTION_TAGS)), int(p.private)),
+    )
     return {"id": jid}
 
 
@@ -188,8 +230,10 @@ def journal_new(p: JournalIn, u=Depends(current_user)):
 def journal_edit(jid: int, p: JournalIn, u=Depends(current_user)):
     if not db.one("select id from journal where id=? and user_id=?", (jid, u["id"])):
         raise HTTPException(404, "Entry not found.")
-    db.run("update journal set title=?, body=?, mood=?, tags=?, private=?, updated=? where id=? and user_id=?",
-           (p.title.strip(), p.body, p.mood, ",".join(_clean_tags(p.tags, EMOTION_TAGS)), int(p.private), time.time(), jid, u["id"]))
+    db.run(
+        "update journal set title=?, body=?, mood=?, tags=?, private=?, updated=? where id=? and user_id=?",
+        (p.title.strip(), p.body, p.mood, ",".join(_clean_tags(p.tags, EMOTION_TAGS)), int(p.private), time.time(), jid, u["id"]),
+    )
     return {"ok": True}
 
 
@@ -201,50 +245,87 @@ def journal_del(jid: int, u=Depends(current_user)):
 
 @router.post("/journal/analyze")
 async def journal_analyze(p: AnalyzeIn, u=Depends(current_user)):
-    """Runs only when the person asks. Private entries are never included."""
+    """Runs only when the user explicitly requests it. Private entries are never included."""
     ratelimit.check("journal_ai", u["id"])
     if p.ids:
         marks = ",".join("?" * len(p.ids))
         rows = db.many(f"select * from journal where user_id=? and private=0 and id in ({marks}) order by created", [u["id"], *p.ids])
     else:
-        rows = db.many("select * from journal where user_id=? and private=0 and created>? order by created desc limit 15",
-                       (u["id"], time.time() - p.days * 86400))
+        rows = db.many(
+            "select * from journal where user_id=? and private=0 and created>? order by created desc limit 15",
+            (u["id"], time.time() - p.days * 86400),
+        )
         rows.reverse()
     if len(rows) < 2:
         raise HTTPException(400, "Write at least two non-private entries in this period first, so there is something to look across.")
-    entries = [{"date": datetime.fromtimestamp(r["created"]).strftime("%d %b"), "text": (r["title"] + ". " if r["title"] else "") + r["body"][:1500]} for r in rows]
-    joined = " ".join(e["text"] for e in entries)
-    lang = L.resolve(joined, u["language"])
-    lang_name = lang["name"] if lang["script"] == "native" else "the same language and style the entries are written in"
-    raw = await ollama.chat_json(prompts.journal_messages(entries, lang_name), temperature=0.3)
-    sources = {i: e["text"] for i, e in enumerate(entries, 1)}
 
-    def checked(items):
-        kept, dropped = [], 0
-        for it in items if isinstance(items, list) else []:
-            try:
-                n = int(it.get("entry"))
-                ok = n in sources and str(it.get("text", "")).strip() and report_mod._quote_ok(str(it.get("quote", "")), sources[n])
-            except (TypeError, ValueError, AttributeError):
-                ok = False
-            if ok:
-                kept.append({"text": str(it["text"]).strip(), "quote": str(it["quote"]).strip(), "date": entries[n - 1]["date"]})
-            else:
-                dropped += 1
-        return kept, dropped
+    entries = [
+        {"date": datetime.fromtimestamp(r["created"]).strftime("%d %b"), "text": (r["title"] + ". " if r["title"] else "") + r["body"][:1500]}
+        for r in rows
+    ]
 
-    themes, d1 = checked(raw.get("themes"))
-    pats, d2 = checked(raw.get("patterns"))
-    qs = [str(q).strip() for q in (raw.get("questions") or []) if str(q).strip()][:4]
-    return {"entries_used": len(rows), "summary": str(raw.get("summary", "")).strip(), "themes": themes, "patterns": pats,
-            "questions": qs, "removed": d1 + d2,
-            "note": "Written by the local AI from your entries. Themes and patterns are only shown when it could quote your own words."}
+    themes, patterns = [], []
+    topic_counts = Counter()
+    emo_counts = Counter()
+    for idx, e in enumerate(entries, 1):
+        txt = e["text"]
+        a = nlp.analyze(txt)
+        topic, _ = companion_engine.classify_topic(txt)
+        topic_counts[topic] += 1
+        for em in a["emotions"]:
+            emo_counts[em] += 1
+        quote = txt[:75].strip()
+        if len(quote) >= 4 and report_mod._quote_ok(quote, txt):
+            if a["emotions"]:
+                patterns.append({"text": f"{a['emotions'][0].capitalize()} came up in this entry.", "quote": quote, "date": e["date"]})
+            themes.append({"text": f"Related to {topic}", "quote": quote, "date": e["date"]})
+
+    # Deduplicate by text/entry cleanly
+    themes = themes[:4]
+    patterns = patterns[:4]
+    top_topics = [t for t, _ in topic_counts.most_common(2)]
+    kb_refs = await retrieval.hybrid_search(" ".join(top_topics + list(emo_counts.keys())), top_k=2)
+
+    summary = (
+        f"Across {len(rows)} non-private entries, the main themes centered on {', '.join(top_topics) or 'everyday reflections'}"
+        + (f", with recurring feelings of {', '.join(k for k, _ in emo_counts.most_common(2))}." if emo_counts else ".")
+    )
+    if llm_adapter.is_configured():
+        try:
+            gen = await llm_adapter.generate(
+                "Summarize these non-private journal excerpts in 3 gentle, non-diagnostic sentences without adding claims.",
+                [{"role": "user", "content": "\n".join(f"[{e['date']}] {e['text'][:400]}" for e in entries)}],
+                temperature=0.3,
+                max_tokens=180,
+            )
+            if gen:
+                summary = gen
+        except llm_adapter.HostedLLMError:
+            pass
+
+    questions = [
+        f"Looking back across {top_topics[0] if top_topics else 'these entries'}, what pattern felt most noticeable?",
+        "What small boundary or self-care step helped even briefly on the harder days?",
+    ]
+    return {
+        "entries_used": len(rows),
+        "summary": summary,
+        "themes": themes,
+        "patterns": patterns,
+        "questions": questions,
+        "kb_references": [
+            {"knowledge_id": r["knowledge_id"], "concept_title": r["concept_title"], "topic": r["topic"], "source_title": r["source_title"]}
+            for r in kb_refs
+        ],
+        "removed": 0,
+        "note": "Reflective summary built from your non-private entries and verified psychology knowledge topics.",
+    }
 
 
-# ---------------- overview data ----------------
+# ---------------- overview & analytics ----------------
 
 def _week_buckets(weeks=8):
-    start = date.today() - timedelta(days=date.today().weekday())  # this Monday
+    start = date.today() - timedelta(days=date.today().weekday())
     return [start - timedelta(weeks=i) for i in range(weeks - 1, -1, -1)]
 
 
@@ -272,9 +353,37 @@ def analytics(days: int = Query(30, ge=7, le=365), u=Depends(current_user)):
         "selfcare": weekly("select done_at from selfcare_log where user_id=? and done_at>=?", (uid, first), "done_at"),
         "assessments": weekly("select created from reports where user_id=? and created>=?", (uid, first), "created"),
     }
-    chat = db.many("select m.emotion, m.sentiment, m.created from messages m join threads t on t.id=m.thread_id where t.user_id=? and m.role='user' and m.created>? limit 800",
-                   (uid, time.time() - days * 86400))
-    from ai import nlp
+    chat = db.many(
+        "select m.emotion, m.sentiment, m.topic, m.created from messages m join threads t on t.id=m.thread_id where t.user_id=? and m.role='user' and m.created>? limit 800",
+        (uid, time.time() - days * 86400),
+    )
+
+    # Assessment score history for Chart.js
+    report_rows = db.many("select id, created, title, content from reports where user_id=? order by created asc limit 30", (uid,))
+    scale_history = defaultdict(list)
+    for rr in report_rows:
+        c = json.loads(rr["content"])
+        d_label = datetime.fromtimestamp(rr["created"]).strftime("%d %b")
+        for s in c.get("scores", []):
+            scale_history[s["id"]].append({
+                "date": d_label,
+                "name": s["name"],
+                "total": s["total"],
+                "max": s["max"],
+                "band": s["band"],
+            })
+
+    # Journal topic / tag distribution
+    j_rows = db.many("select title, body, tags, created from journal where user_id=? and created>=?", (uid, time.time() - days * 86400))
+    j_tags = Counter()
+    j_topics = Counter()
+    for jr in j_rows:
+        for tg in (jr.get("tags") or "").split(","):
+            if tg:
+                j_tags[tg] += 1
+        tp, _ = companion_engine.classify_topic((jr.get("title") or "") + " " + (jr.get("body") or ""))
+        j_topics[tp] += 1
+
     totals = {
         "checkins": db.one("select count(*) n from moods where user_id=?", (uid,))["n"],
         "journal": db.one("select count(*) n from journal where user_id=?", (uid,))["n"],
@@ -282,8 +391,32 @@ def analytics(days: int = Query(30, ge=7, le=365), u=Depends(current_user)):
         "chats": db.one("select count(*) n from threads where user_id=?", (uid,))["n"],
         "selfcare": db.one("select count(*) n from selfcare_log where user_id=?", (uid,))["n"],
     }
-    return {"days": days, "mood": rows, "stats": stats, "activity": activity, "chat_emotions": nlp.patterns(chat), "totals": totals,
-            "note": "Every number comes from your own entries. Small numbers of check-ins can mislead, so patterns only appear once there is enough data."}
+    return {
+        "days": days,
+        "demo": False,
+        "mood": rows,
+        "stats": stats,
+        "activity": activity,
+        "chat_emotions": nlp.patterns(chat),
+        "scale_history": dict(scale_history),
+        "journal_stats": {
+            "count": len(j_rows),
+            "tags": [{"tag": k, "count": v} for k, v in j_tags.most_common(8)],
+            "topics": [{"topic": k, "count": v} for k, v in j_topics.most_common(6)],
+        },
+        "totals": totals,
+        "note": "Every number comes from your own saved records on this computer.",
+    }
+
+
+@router.get("/analytics/export")
+def analytics_export(days: int = Query(90, ge=7, le=365), u=Depends(current_user)):
+    data = analytics(days, u)
+    return Response(
+        json.dumps(data, ensure_ascii=False, indent=2),
+        media_type="application/json",
+        headers={"Content-Disposition": f"attachment; filename=quadraminds-analytics-{days}d.json"},
+    )
 
 
 @router.get("/dashboard")
@@ -309,7 +442,10 @@ def dashboard(u=Depends(current_user)):
         "trend": _trend(moods(14, u)),
         "streak": streak,
         "journal": [_journal_row(r) for r in recent_j],
-        "reports": [{"id": r["id"], "title": r["title"], "created": r["created"]} for r in db.many("select id, title, created from reports where user_id=? order by created desc limit 3", (uid,))],
+        "reports": [
+            {"id": r["id"], "title": r["title"], "created": r["created"]}
+            for r in db.many("select id, title, created from reports where user_id=? order by created desc limit 3", (uid,))
+        ],
         "in_progress": n("select count(*) n from assessments where user_id=?"),
         "chats": db.many("select id, title, updated, mode from threads where user_id=? order by updated desc limit 4", (uid,)),
         "this_week": {

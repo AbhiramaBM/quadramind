@@ -94,6 +94,50 @@ create table if not exists selfcare_log (
   done_at real not null,
   note text not null default ''
 );
+create table if not exists auth_tokens (
+  token_hash text primary key,
+  user_id integer not null references users(id) on delete cascade,
+  purpose text not null,
+  created real not null,
+  expires real not null,
+  used_at real
+);
+create table if not exists knowledge_sources (
+  source_id text primary key,
+  source_title text not null,
+  author text not null,
+  publication_year text not null,
+  source_url text not null default '',
+  publication_type text not null,
+  licence text not null,
+  verified_status text not null default 'verified',
+  verification_notes text not null default '',
+  checked_at real not null
+);
+create table if not exists knowledge_entries (
+  id integer primary key,
+  knowledge_id text not null unique,
+  topic text not null,
+  subtopic text not null,
+  concept_title text not null,
+  detailed_explanation text not null,
+  practical_examples text not null default '[]',
+  psychological_approach text not null,
+  source_title text not null,
+  author text not null,
+  publication_year text not null,
+  source_url text not null default '',
+  publication_type text not null,
+  licence text not null,
+  keywords text not null default '',
+  related_concepts text not null default '[]',
+  verified integer not null default 0,
+  verification_note text not null default '',
+  verified_at real,
+  is_builtin integer not null default 0,
+  created real not null,
+  updated real not null
+);
 create index if not exists ix_messages_thread on messages(thread_id, id);
 create index if not exists ix_threads_user on threads(user_id, updated);
 create index if not exists ix_journal_user on journal(user_id, created);
@@ -101,6 +145,9 @@ create index if not exists ix_reports_user on reports(user_id, created);
 create index if not exists ix_assess_user on assessments(user_id, updated);
 create index if not exists ix_selfcare_user on selfcare_log(user_id, done_at);
 create index if not exists ix_sessions_user on auth_sessions(user_id);
+create index if not exists ix_tokens_user on auth_tokens(user_id, purpose);
+create index if not exists ix_kb_topic on knowledge_entries(topic);
+create index if not exists ix_kb_verified on knowledge_entries(verified);
 """
 
 # columns added after the first release: (table, column, definition)
@@ -110,11 +157,19 @@ NEW_COLUMNS = [
     ("users", "reminder_time", "text not null default ''"),
     ("users", "voice_rate", "real not null default 1.0"),
     ("users", "voice_name", "text not null default ''"),
+    ("users", "email_verified", "integer not null default 0"),
     ("threads", "mode", "text not null default 'general'"),
     ("messages", "emotion", "text not null default ''"),
     ("messages", "sentiment", "real"),
     ("messages", "intent", "text not null default ''"),
+    ("messages", "topic", "text not null default ''"),
+    ("messages", "references_json", "text not null default '[]'"),
+    ("messages", "followups_json", "text not null default '[]'"),
+    ("messages", "source_mode", "text not null default 'retrieval'"),
     ("moods", "intensity", "integer"),
+    ("moods", "stress", "integer"),
+    ("moods", "sleep_hours", "real"),
+    ("moods", "habits", "text not null default ''"),
     ("journal", "tags", "text not null default ''"),
     ("journal", "private", "integer not null default 0"),
 ]
@@ -153,7 +208,9 @@ def init():
         c.executescript(SCHEMA)
         c.executescript(SCHEMA_V5)
         _migrate(c)
-        c.execute("delete from auth_sessions where expires < ?", (time.time(),))
+        now = time.time()
+        c.execute("delete from auth_sessions where expires < ?", (now,))
+        c.execute("delete from auth_tokens where expires < ?", (now,))
 
 
 def one(sql, args=()):

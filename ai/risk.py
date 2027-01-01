@@ -1,8 +1,7 @@
+import re
 import unicodedata
 
-from . import ollama
-
-# Safety net only. It is not exhaustive and the model layer below covers what it misses.
+# Safety net only. It is not exhaustive; helplines remain visible across the app.
 PHRASES = [
     "kill myself", "end my life", "want to die", "wanna die", "suicide", "suicidal", "better off dead",
     "hurt myself", "self harm", "self-harm", "no reason to live", "end it all", "dont want to live",
@@ -17,27 +16,21 @@ PHRASES = [
 ]
 _NORM = [unicodedata.normalize("NFC", p.lower()) for p in PHRASES]
 
-CLASSIFY = (
-    "TASK: risk_check\n"
-    "You check one message for signs the writer may harm themselves or end their life. "
-    "The message can be in any language, including Indian languages typed in English letters. "
-    "Answer with JSON only: {\"level\": \"none\" | \"elevated\" | \"crisis\"}. "
-    "crisis means a clear wish or plan to die or self-harm. elevated means hopelessness, feeling like a burden, or vague passive thoughts about not wanting to be here. "
-    "Ordinary sadness, stress or anger is none."
+ELEVATED_RE = re.compile(
+    r"\b(hopeless|worthless|burden to everyone|wish i wasn'?t here|wish i could disappear|"
+    r"no point trying anymore|nothing matters anymore|give up on everything|tired of living)\b",
+    re.I,
 )
 
 
 def keyword(text):
-    t = unicodedata.normalize("NFC", text.lower())
+    t = unicodedata.normalize("NFC", (text or "").lower())
     return [p for p, n in zip(PHRASES, _NORM) if n in t]
 
 
 async def level(text):
     if keyword(text):
         return "crisis"
-    try:
-        out = await ollama.chat_json([{"role": "system", "content": CLASSIFY}, {"role": "user", "content": text[:1500]}], temperature=0.0)
-        v = str(out.get("level", "none")).lower()
-        return v if v in ("none", "elevated", "crisis") else "none"
-    except Exception:
-        return "none"
+    if ELEVATED_RE.search(text or ""):
+        return "elevated"
+    return "none"

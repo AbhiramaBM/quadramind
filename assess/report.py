@@ -1,26 +1,56 @@
+"""Assessment Reflection Report Builder (LLM-free, evidence-grounded).
+
+Builds structured personal reflection reports strictly from:
+1. Word-for-word verified quotes from the user's own assessment turns.
+2. Deterministic arithmetic scale scores (PHQ-9, GAD-7, PSS-10, ISI).
+3. Verified coping passages & psychology knowledge concepts.
+4. Safety banners and professional-help floors.
+"""
 import re
 import time
 import unicodedata
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
 from fastapi import HTTPException
 
 import db
-from ai import nlp, lang as L, ollama, prompts
-from engine import kb, safety, selfcare
+from ai import companion_engine, llm_adapter, nlp
+from engine import kb, retrieval, safety, selfcare
 from . import flow
 
-SECTIONS = ["main_concerns", "emotional_patterns", "contributing_factors", "behavioural_observations", "strengths", "areas_for_attention"]
-CATEGORIES = ["Stress", "Anxiety-related symptoms", "Sleep quality", "Emotional wellbeing", "Academic pressure",
-              "Social and relationship difficulties", "Self-confidence", "General mood"]
+SECTIONS = [
+    "main_concerns",
+    "emotional_patterns",
+    "contributing_factors",
+    "behavioural_observations",
+    "strengths",
+    "areas_for_attention",
+]
+CATEGORIES = [
+    "Stress",
+    "Anxiety-related symptoms",
+    "Sleep quality",
+    "Emotional wellbeing",
+    "Academic pressure",
+    "Social and relationship difficulties",
+    "Self-confidence",
+    "General mood",
+]
 LEVELS = ["not_indicated", "consider", "recommended"]
-DOMAIN_WORDS = {"phq9": "low mood depressed", "gad7": "anxiety worry anxious", "pss10": "stress overwhelmed deadline pressure", "isi": "sleep insomnia"}
+DOMAIN_WORDS = {
+    "phq9": "low mood depressed",
+    "gad7": "anxiety worry anxious",
+    "pss10": "stress overwhelmed deadline pressure",
+    "isi": "sleep insomnia",
+}
 HELP_TEXT = {
-    "consider": "Your questionnaire scores suggest it may help to talk this through with a counsellor or doctor.",
+    "consider": "Your questionnaire scores or answers suggest it may help to talk this through with a counsellor or doctor.",
     "recommended": "Your questionnaire scores or what you wrote make it a good idea to speak with a mental health professional soon.",
 }
-DISCLAIMER = ("This report is a reflection built from your own answers and standard screening questionnaires. "
-              "It is not a clinical diagnosis and cannot replace an assessment by a qualified professional.")
+DISCLAIMER = (
+    "This report is a reflection built from your own answers and standard screening questionnaires. "
+    "It is not a clinical diagnosis and cannot replace an assessment by a qualified professional."
+)
 
 
 def _norm(s):
@@ -37,7 +67,6 @@ def _quote_ok(quote, source):
 
 
 def verify(items, sources):
-    # sources: {turn number: user text}. Keep only findings with at least one quote that really appears there.
     kept, dropped = [], 0
     for it in items if isinstance(items, list) else []:
         if not isinstance(it, dict) or not str(it.get("text", "")).strip():
@@ -66,29 +95,39 @@ def score_card(r):
         text += " " + r["cutoff_text"]
     if s.get("bandsNote"):
         text += " " + s["bandsNote"]
-    return {"id": r["id"], "name": r["name"], "total": r["total"], "max": r["max"], "band": r["band"], "tier": r["tier"],
-            "note": text, "source": kb.cite(s["bandsSource"], f"{s['name']} score bands")}
-
-
-def lang_phrase(state):
-    lg = state["lang"]
-    if lg["script"] == "native":
-        return lg["name"]
-    return "the same language and style the person used in their answers (romanized if they typed in Latin letters)"
+    return {
+        "id": r["id"],
+        "name": r["name"],
+        "total": r["total"],
+        "max": r["max"],
+        "band": r["band"],
+        "tier": r["tier"],
+        "note": text,
+        "source": kb.cite(s["bandsSource"], f"{s['name']} score bands"),
+    }
 
 
 def consistency(state, results, user):
-    """Plain comparisons between things the person reported. They are shown as notes, never used to override anything."""
     notes = []
-    sents = [a["sentiment"] for a in (nlp.analyze(t["answer"]) for t in state["turns"] if not t["skipped"]) if a["supported"] and a["sentiment"] is not None]
+    sents = [
+        a["sentiment"]
+        for a in (nlp.analyze(t["answer"]) for t in state["turns"] if not t["skipped"])
+        if a["supported"] and a["sentiment"] is not None
+    ]
     high = [r for r in results if r["tier"] >= 2]
     if len(sents) >= 3:
         avg = sum(sents) / len(sents)
         if avg >= 0.3 and high:
-            notes.append("Your written answers sounded mostly positive, while your " + " and ".join(r["name"] for r in high) +
-                         " answers fell in a higher band. Both are shown as you gave them. It may help to think about which feels closer to your recent weeks.")
+            notes.append(
+                "Your written answers sounded mostly positive, while your "
+                + " and ".join(r["name"] for r in high)
+                + " answers fell in a higher band. Both are shown as you gave them. It may help to think about which feels closer to your recent weeks."
+            )
         if avg <= -0.3 and results and not any(r["tier"] >= 1 for r in results):
-            notes.append("Your written answers sounded heavy, while your questionnaire answers fell in the lowest bands. Questionnaires only cover set topics and a set time window, so they can miss what you wrote about.")
+            notes.append(
+                "Your written answers sounded heavy, while your questionnaire answers fell in the lowest bands. "
+                "Questionnaires only cover set topics and a set time window, so they can miss what you wrote about."
+            )
     since = (date.today() - timedelta(days=7)).isoformat()
     moods = [m["mood"] for m in db.many("select mood from moods where user_id=? and day>=?", (user["id"], since))]
     if len(moods) >= 3:
@@ -100,9 +139,101 @@ def consistency(state, results, user):
     return notes
 
 
+def _snippet(text, limit=90):
+    s = re.sub(r"\s+", " ", (text or "").strip())
+    return s[:limit] if len(s) <= limit else s[:limit].rsplit(" ", 1)[0]
+
+
+def _pick_category(state, results):
+    entry = state["entry"]
+    if entry["kind"] == "category" and entry["value"] in CATEGORIES:
+        return entry["value"]
+    joined = (entry["value"] + " " + " ".join(t["answer"] for t in state["turns"] if not t["skipped"])).lower()
+    if any(w in joined for w in ("exam", "study", "academ", "grade", "college", "assignment")):
+        return "Academic pressure"
+    if any(w in joined for w in ("sleep", "insomnia", "awake", "night")):
+        return "Sleep quality"
+    if any(w in joined for w in ("family", "partner", "friend", "relationship", "lonely")):
+        return "Social and relationship difficulties"
+    if any(w in joined for w in ("confidence", "self-esteem", "inadequate", "worth")):
+        return "Self-confidence"
+    if any(w in joined for w in ("anxious", "anxiety", "worry", "panic", "overthink")):
+        return "Anxiety-related symptoms"
+    if any(w in joined for w in ("stress", "deadline", "work", "pressure", "burnout")):
+        return "Stress"
+    if any(r["id"] == "phq9" and r["tier"] >= 1 for r in results):
+        return "Emotional wellbeing"
+    return "General mood"
+
+
+def _extract_sections(state, sources):
+    raw = {k: [] for k in SECTIONS}
+    turns = [t for t in state["turns"] if not t["skipped"] and (t.get("answer") or "").strip()]
+    if turns:
+        first = turns[0]
+        q1 = _snippet(first["answer"], 80)
+        if len(q1) >= 4:
+            raw["main_concerns"].append({
+                "text": f"You highlighted \"{q1}\" as a central concern in your reflection.",
+                "evidence": [{"turn": first["n"], "quote": q1}],
+            })
+
+    for t in turns:
+        ans = t["answer"]
+        a = nlp.analyze(ans)
+        q = _snippet(ans, 72)
+        if len(q) < 4:
+            continue
+        low = ans.lower()
+        if a["emotions"]:
+            raw["emotional_patterns"].append({
+                "text": f"Words pointing toward {', '.join(a['emotions'][:2])} came up when describing your week.",
+                "evidence": [{"turn": t["n"], "quote": q}],
+            })
+        if re.search(r"\b(deadline|exam|work|family|sleep|pressure|argument|because|when|money)\b", low):
+            raw["contributing_factors"].append({
+                "text": "Situational stressors or ongoing routines appear connected to how you have been feeling.",
+                "evidence": [{"turn": t["n"], "quote": q}],
+            })
+        if re.search(r"\b(avoid|scroll|stay|snap|try|tried|walk|talk|keep|worry|wake)\b", low):
+            raw["behavioural_observations"].append({
+                "text": "You described specific day-to-day reactions or habits around handling the strain.",
+                "evidence": [{"turn": t["n"], "quote": q}],
+            })
+        if a.get("sentiment") and a["sentiment"] > 0.1 or re.search(r"\b(talked|tried|walk|help|friend|manage|learn)\b", low):
+            raw["strengths"].append({
+                "text": "You showed active self-awareness and willingness to engage with what helps.",
+                "evidence": [{"turn": t["n"], "quote": q}],
+            })
+
+    # Always note reaching out / starting the reflection when turn 0 has >= 4 chars
+    if len(_snippet(sources.get(0, ""), 60)) >= 4 and not raw["strengths"]:
+        raw["strengths"].append({
+            "text": "You took a deliberate step to pause and reflect clearly on how things are going.",
+            "evidence": [{"turn": 0, "quote": _snippet(sources[0], 60)}],
+        })
+
+    if len(turns) > 1:
+        last = turns[-1]
+        ql = _snippet(last["answer"], 72)
+        if len(ql) >= 4 and any(w in last["answer"].lower() for w in ("sleep", "hard", "stress", "anx", "tired", "worry", "snap", "low")):
+            raw["areas_for_attention"].append({
+                "text": "Ongoing strain around rest, stress, or emotional load may benefit from steady support.",
+                "evidence": [{"turn": last["n"], "quote": ql}],
+            })
+
+    # Keep sections concise (max 3 per section) and run strict quote verification
+    sections, dropped = {}, 0
+    for key in SECTIONS:
+        kept, d = verify(raw[key][:3], sources)
+        sections[key] = kept
+        dropped += d
+    return sections, dropped
+
+
 async def build(user, aid):
     status, state = flow.load(user["id"], aid)
-    if status not in ("screening",):
+    if status != "screening":
         raise HTTPException(400, "Finish the conversation (and the questionnaires, or skip them) first.")
     if flow.answered(state) < 2:
         raise HTTPException(400, "There are not enough answers to write a report.")
@@ -110,50 +241,41 @@ async def build(user, aid):
     results = [v["result"] for v in state["scales"].values()]
     scores = [score_card(r) for r in results]
 
-    query = " ".join(state["themes"] + state["emotions"] + [DOMAIN_WORDS[r["id"]] for r in results])
-    passages = kb.retrieve(query, kinds=["coping"], k=5, min_score=0.8) if query.strip() else []
-    by_id = {p["id"]: p for p in passages}
-
-    lp = lang_phrase(state)
-    msgs = prompts.report_items_messages(state["entry"], state["turns"], lp, scores, passages)
-    raw = await ollama.chat_json(msgs, temperature=0.3)
+    query = " ".join(state["themes"] + state["emotions"] + [DOMAIN_WORDS[r["id"]] for r in results] + [state["entry"]["value"]])
+    passages = kb.retrieve(query, kinds=["coping"], k=4, min_score=0.5) if query.strip() else []
+    kb_hits = await retrieval.hybrid_search(query, verified_only=True, top_k=3) if query.strip() else []
 
     sources = {0: state["entry"]["value"]}
     for t in state["turns"]:
         if not t["skipped"]:
             sources[t["n"]] = t["answer"]
 
-    sections, dropped = {}, 0
-    for key in SECTIONS:
-        sections[key], d = verify(raw.get(key), sources)
-        dropped += d
+    sections, dropped = _extract_sections(state, sources)
 
     coping = []
-    for c in raw.get("coping_strategies") or []:
-        if not isinstance(c, dict) or not str(c.get("text", "")).strip():
-            continue
-        kid = c.get("kb_id")
-        src = None
-        if kid in by_id:
-            src = kb.cite(kb.BY_ID[kid]["source"], kb.BY_ID[kid]["locator"])
-        coping.append({"text": str(c["text"]).strip(), "why": str(c.get("why", "")).strip(), "source": src,
-                       "kb_title": by_id[kid]["title"] if kid in by_id else None})
-    recs = [{"text": str(r["text"]).strip()} for r in (raw.get("wellbeing_recommendations") or [])
-            if isinstance(r, dict) and str(r.get("text", "")).strip()]
+    for p in passages:
+        coping.append({
+            "text": p["text"],
+            "why": f"Matched your reflection themes ({p['title']}).",
+            "source": p["source"],
+            "kb_title": p["title"],
+        })
+    for kh in kb_hits:
+        ex = (kh.get("practical_examples") or [""])[0]
+        if ex and len(coping) < 4:
+            coping.append({
+                "text": ex,
+                "why": f"From psychology knowledge base: {kh['concept_title']} ({kh['topic']}).",
+                "source": {
+                    "book_title": kh["source_title"],
+                    "authors": kh["author"],
+                    "edition_or_year": kh["publication_year"],
+                    "section_or_scale": kh["subtopic"],
+                },
+                "kb_title": kh["concept_title"],
+            })
 
-    # the overview is written only from the findings that survived checking
-    points = [i["text"] for k in SECTIONS for i in sections[k]]
-    summary = ""
-    if points:
-        try:
-            out = await ollama.chat_json(prompts.report_summary_messages(points, lp), temperature=0.3)
-            summary = str(out.get("summary", "")).strip()
-        except ollama.AIUnavailable:
-            summary = ""
-
-    steps = [{"text": str(r["text"]).strip()} for r in (raw.get("next_steps") or []) if isinstance(r, dict) and str(r.get("text", "")).strip()][:3]
-    entry = state["entry"]
-    category = entry["value"] if entry["kind"] == "category" else (raw.get("category") if raw.get("category") in CATEGORIES else "Not classified")
+    category = _pick_category(state, results)
     picks = selfcare.for_report(category, state["emotions"], scores)
     notes = consistency(state, results, user)
 
@@ -162,35 +284,66 @@ async def build(user, aid):
     if level == "crisis" and not reasons:
         reasons = ["Something you wrote suggested you may be thinking about hurting yourself."]
 
-    ph = raw.get("professional_help") if isinstance(raw.get("professional_help"), dict) else {}
-    model_level = ph.get("level") if ph.get("level") in LEVELS else "not_indicated"
-    floor = "recommended" if level in ("crisis", "elevated") else ("consider" if any(r["tier"] >= 2 for r in results) else "not_indicated")
-    final = max(model_level, floor, key=LEVELS.index)
-    text = str(ph.get("text", "")).strip() if final == model_level else ""
-    if final != "not_indicated" and not text:
-        text = HELP_TEXT[final]
+    final = "recommended" if level in ("crisis", "elevated") else ("consider" if any(r["tier"] >= 2 for r in results) else "not_indicated")
+    help_text = HELP_TEXT.get(final, "")
+
+    recs = [
+        {"text": "Keep a brief daily mood check-in to notice which days and routines feel steadier."},
+        {"text": "Share one practical piece of what you're carrying with someone you trust."},
+    ]
+    steps = [
+        {"text": "Pick one coping or self-care step from this report to test over the next 3 days."},
+        {"text": "Revisit your mood and assessment trends in a week or two to see what shifted."},
+    ]
+    if final != "not_indicated":
+        steps.insert(0, {"text": "Consider booking time with a qualified counsellor, doctor, or helpline."})
+
+    # Grounded summary built strictly from verified points (optional hosted LLM if configured)
+    points = [i["text"] for k in SECTIONS for i in sections[k]]
+    summary = (
+        f"You started this reflection exploring \"{state['entry']['value'][:80]}\" under {category}. "
+        + (f"Across {flow.answered(state)} answered prompts, your responses highlighted {len(points)} verified reflection points. " if points else "")
+        + (f"Completed questionnaires: {', '.join(s['name'] + ' (' + s['band'] + ')' for s in scores)}." if scores else "No standard questionnaires were completed in this session.")
+    )
+    if llm_adapter.is_configured() and points:
+        try:
+            gen = await llm_adapter.generate(
+                "Summarize these verified reflection points in 3 gentle, non-diagnostic sentences speaking as 'you'. Add no new claims.",
+                [{"role": "user", "content": "\n".join(f"- {p}" for p in points)}],
+                temperature=0.3,
+                max_tokens=180,
+            )
+            if gen:
+                summary = gen
+        except llm_adapter.HostedLLMError:
+            pass
 
     now = time.time()
     entry = state["entry"]
     report = {
         "created": now,
-        "title": f"{entry['value'][:48]} · {datetime.fromtimestamp(now).strftime('%d %b %Y')}",
+        "title": f"{entry['value'][:48]} · {time.strftime('%d %b %Y', time.localtime(now))}",
         "entry": entry,
         "language": state["lang"],
         "summary": summary,
         "sections": sections,
         "coping": coping,
         "recommendations": recs,
-        "next_steps": steps,
+        "next_steps": steps[:3],
         "selfcare": picks,
         "category": category,
         "questions": [{"n": q["n"], "question": q["question"], "answer": q["answer"], "skipped": q["skipped"]} for q in state["turns"]],
-        "professional_help": {"level": final, "text": text},
+        "professional_help": {"level": final, "text": help_text},
         "scores": scores,
         "safety": safety.banner(level, reasons),
-        "checks": {"answered": flow.answered(state), "skipped": len(state["turns"]) - flow.answered(state),
-                   "findings_removed": dropped, "scales_skipped": not results,
-                   "consistency": notes, "relevance_unchecked": state.get("unchecked", 0)},
+        "checks": {
+            "answered": flow.answered(state),
+            "skipped": len(state["turns"]) - flow.answered(state),
+            "findings_removed": dropped,
+            "scales_skipped": not results,
+            "consistency": notes,
+            "relevance_unchecked": 0,
+        },
         "disclaimer": DISCLAIMER,
         "saved": False,
         "id": None,
@@ -198,7 +351,9 @@ async def build(user, aid):
 
     if user["save_reports"]:
         report["saved"] = True
-        report["id"] = db.run("insert into reports (user_id, assessment_id, created, title, content) values (?,?,?,?,?)",
-                              (user["id"], aid, now, report["title"], db.dumps(report)))
-    flow.discard(user, aid)  # the raw conversation is not kept once the report exists
+        report["id"] = db.run(
+            "insert into reports (user_id, assessment_id, created, title, content) values (?,?,?,?,?)",
+            (user["id"], aid, now, report["title"], db.dumps(report)),
+        )
+    flow.discard(user, aid)
     return report

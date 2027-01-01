@@ -6,9 +6,8 @@ call .venv\Scripts\activate.bat
 python -m pip install --upgrade pip
 pip install -r requirements.txt || exit /b 1
 echo.
-set /p VOICE=Install local speech-to-text (faster-whisper, downloads a model on first use)? [y/N]: 
+set /p VOICE=Install optional local speech-to-text (faster-whisper)? [y/N]: 
 if /i "%VOICE%"=="y" pip install -r requirements-voice.txt
 if not exist .env copy .env.example .env >nul
 echo.
-echo Setup done. Next: install Ollama from https://ollama.com, then run:  ollama pull gemma3:4b
-echo Then start the app with run.bat
+echo Setup done. Start QuadraMinds with run.bat and open http://127.0.0.1:8000

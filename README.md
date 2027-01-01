@@ -1,165 +1,36 @@
-# QuadraMind 5.0
+# QuadraMinds 5.0
 
-A private psychological check-in and wellness app that runs on your own computer: an AI companion, an adaptive assessment that ends in a personal report, a mood tracker, a journal, self-care suggestions and progress charts. The AI is a model you install yourself through Ollama. No online AI service, no paid API, and no account with anyone but your own computer.
+An integrated, privacy-first **psychology knowledge and wellness intelligence platform** built with FastAPI, SQLite, hybrid BM25 + TF-IDF knowledge retrieval, Chart.js analytics, and an animated glassmorphic web UI.
 
-It is a reflection aid. It does not diagnose, and it is not a replacement for a professional.
+> **Scope & Safety:** QuadraMinds is an educational reflection and self-monitoring tool. It does **not** diagnose psychological disorders and is not a replacement for qualified clinical care.
 
-## Contents
-1. [What is in it](#what-is-in-it)
-2. [Install on Windows](#install-on-windows)
-3. [Daily use](#daily-use)
-4. [Settings file](#settings-file)
-5. [Troubleshooting](#troubleshooting)
-6. [How the AI is used, and where it is not](#how-the-ai-is-used-and-where-it-is-not)
-7. [Privacy and security](#privacy-and-security)
-8. [Backups](#backups)
-9. [Tests](#tests)
-10. [Project layout](#project-layout)
-11. [Honest limitations](#honest-limitations)
+## Architecture Highlights
 
-## What is in it
+- **No Local LLMs Required:** Completely independent of Ollama, Gemma, Llama, or downloaded model weights.
+- **Curated Psychology Knowledge Base:** 40+ structured, source-verified educational entries across **20 psychology topics** (Cognitive, Behavioural, Emotional regulation, Anxiety, Depression, Stress, Self-esteem, Overthinking, Cognitive distortions, Sleep, Motivation, Social psychology, Relationships, Mindfulness, CBT, DBT, ACT, Coping strategies, Grief & adjustment, Personal development), plus admin CRUD, bulk JSON import, and source verification.
+- **QuadraMinds Companion (`ai/companion_engine.py`):** Combines intent recognition, topic classification, emotion & sentiment analysis, hybrid BM25 + TF-IDF retrieval, conversation context tracking, follow-up selection, and expandable psychology reference cards. Supports an optional provider-independent hosted LLM adapter (`QM_LLM_PROVIDER`) only when configured.
+- **Validated Psychological Assessments:** Verbatim PHQ-9, GAD-7, PSS-10, and ISI questionnaires with arithmetic scoring, adaptive follow-up questions, safety floors, evidence-grounded reports, HTML/JSON export, and chronological comparison.
+- **Personal Wellness & Chart.js Analytics:** Mood calendar, stress/sleep/habit tracking, private journal with reflection prompts and quote-verified theme review, 23 self-care practices, and interactive Chart.js graphs.
+- **Authentication & Recovery:** `scrypt` password hashing, `HttpOnly` sessions, time-limited forgot/reset password tokens, email verification, and configurable SMTP (`smtp` or local `dev_outbox`).
 
-| Page | What it does |
-|---|---|
-| Dashboard | Today's mood, the last 7 days, this week's activity, ideas for today, recent journal, chats and reports |
-| AI Companion | Streaming chat with 7 focus modes, rename, search, regenerate, stop, copy, clear and delete, spoken replies |
-| Assessment | Start from a feeling, a problem, a topic area (8 categories), self-exploration or your own words. Each question follows from your last answer. Optional standard questionnaires (PHQ-9, GAD-7, PSS-10, ISI) with fixed wording and scoring |
-| Mood Tracker | Daily mood, intensity, energy, sleep, tags and a note. Month calendar, distribution chart, weekday and tag patterns, daily reminder |
-| Personal Journal | Create, edit, delete, search, filter by feeling and date, private entries. Optional local AI themes and summary, only when you press the button |
-| Progress Analytics | Mood over time, distribution, weekday averages, 8-week activity chart, feelings counted in your chats |
-| Assessment History | Unfinished and finished assessments, with a chart of each questionnaire's scores over time |
-| Saved Reports | Open, print or save as PDF, download (web page or data file), compare two reports, delete |
-| Self-care | 23 practices in a local library, picked for you from your own history with the reason shown, completion history |
-| Settings | Profile, language, theme, voice and speed, privacy choices, data export, delete content, password, delete account |
-| Help and Safety | Helplines, what the app is and is not, when to see a professional, a grounding exercise, a troubleshooting list |
-| System Health | Administrator only: services, selected model, storage, backups, recent errors, model choice |
+## Windows Setup & Running
 
-The first account created on a computer becomes the administrator.
+1. **Python 3.10+** (tick "Add python.exe to PATH").
+2. Run `setup.bat` (creates `.venv`, installs `requirements.txt`, optionally installs `requirements-voice.txt` for local `faster-whisper` STT, and copies `.env.example` to `.env`).
+3. Run `run.bat` (or `.venv\Scripts\python.exe app.py`), then open `http://127.0.0.1:8000` in Chrome or Edge.
+4. Register the first account — the first user on a fresh database becomes the local administrator (unlocking **System Health** and **Knowledge Base Admin**).
 
-## Install on Windows
+## Documentation
 
-You need about 6 GB of free memory for the default model and about 5 GB of disk space.
-
-1. **Python 3.10 or newer** from https://www.python.org/downloads/ (tick "Add python.exe to PATH" in the installer).
-2. **Ollama** from https://ollama.com/download. Run the installer and leave it running (it sits in the system tray).
-3. **Download a model.** Open Command Prompt and run:
-   ```
-   ollama pull gemma3:4b
-   ```
-   This downloads about 3 GB once. Other choices: `gemma3:12b` (better answers, needs about 12 GB of memory), `gemma3:1b` (small and fast, weaker), or any Llama model such as `llama3.2:3b`. Models are listed at https://ollama.com/library.
-4. **Set up the app.** In the project folder double-click `setup.bat`. It creates a private Python environment, installs the packages and copies `.env.example` to `.env`. When it asks about speech recognition, answer `y` if you want to talk to the app with the microphone without sending audio anywhere (it downloads a speech model on first use, about 460 MB for `small`).
-5. **Start it:** double-click `run.bat`, then open http://127.0.0.1:8000 in Chrome or Edge.
-6. Create your account. If the dashboard shows "The local AI is not ready", see Troubleshooting.
-
-Typing the commands yourself instead of the .bat files:
-```
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-pip install -r requirements-voice.txt     (optional, local speech recognition)
-copy .env.example .env
-python app.py
-```
-
-## Daily use
-
-Start Ollama, run `run.bat`, open the address above. Closing the Command Prompt window stops the app. Your data stays in the `data` folder.
-
-Check how the model handles your language before relying on it:
-```
-.venv\Scripts\python scripts\probe_languages.py
-```
-It sends the same message in English, Hindi, Kannada, Kanglish, Tamil, Telugu and Malayalam and prints the replies. Small models are usually good in English and Hindi and noticeably weaker in Kannada, Telugu and Malayalam. If replies look wrong, use a larger model (change it on the System Health page).
-
-## Settings file
-
-`.env` (copied from `.env.example`) holds the options: model, Ollama address, timeout, context size, data folder, speech model size, secure-cookie flag. The model and timeout can also be changed by the administrator on the System Health page, which saves them in the database.
-
-## Troubleshooting
-
-| What you see | What to do |
-|---|---|
-| "The local AI is not ready" | Make sure the Ollama icon is in the tray (start it from the Start menu if not), then run `ollama list`. If your model is missing, run `ollama pull gemma3:4b`. Reload the page. |
-| Replies take a very long time or time out | The model is too big for the computer. Use a smaller one (`gemma3:1b`), lower `QM_NUM_CTX` in `.env`, close other programs, or raise `QM_OLLAMA_TIMEOUT`. The first reply after starting is the slowest. |
-| `pip` or `python` is not recognised | Reinstall Python and tick "Add python.exe to PATH", then open a new Command Prompt. |
-| "Address already in use" when starting | Another copy is running. Close its window, or run `python -m uvicorn app:app --port 8001`. |
-| The microphone button says unavailable | Use Chrome or Edge, allow the microphone in the address bar, and open the app at `127.0.0.1` or `localhost` (microphones are blocked on other addresses without HTTPS). |
-| Speech recognition is slow the first time | `faster-whisper` downloads its model on first use. Watch the server window. Use `QM_WHISPER_MODEL=base` for a smaller one. |
-| Replies are not spoken in Kannada, Telugu or another language | The browser reads text with voices installed in Windows. Add the language under Settings > Time & language > Speech > Add voices. |
-| You forgot your password | There is no email reset because nothing leaves your computer. Restore an older backup (see Backups), or delete the `data` folder to start fresh. That deletes everything. |
-| A page shows "Something went wrong" | Open System Health (administrator) and read Recent application errors. They list the kind of error only, never your words. |
-| Tests fail on a fresh checkout | Run `pip install pytest` inside the environment, then `python -m pytest tests`. |
-
-## How the AI is used, and where it is not
-
-The local model writes: companion replies, each next assessment question and its answer options, the reading of your answers, the report findings and summary, and the optional journal analysis.
-
-Fixed code handles:
-- **Questionnaires.** PHQ-9, GAD-7, PSS-10 and ISI keep their standard wording (English only) and are scored by arithmetic.
-- **Safety.** A multilingual keyword check plus a model check trigger the banner. The banner text and helplines are fixed.
-- **Professional-help floor.** High questionnaire scores or crisis signals raise the advice level whatever the model says.
-- **Evidence rule.** A report finding or journal theme is shown only if it carries a word-for-word quote from your own text. Unmatched ones are removed and counted.
-- **Question checks.** A proposed question is rejected if it repeats an earlier one, is empty, asks several things at once or uses diagnostic wording, and the model is asked again. If it cannot produce a usable question you get an error, never a made-up one. A softer check (does the question share words with the answer?) is run only for English text and is reported in the report.
-- **Consistency notes.** Plain comparisons between written answers, questionnaire bands and recent mood check-ins. Shown as prompts to think about, never as findings.
-- **Local text analysis** (`ai/nlp.py`). A word list finds feeling words, a rough sentiment, and a message intent (advice, venting, greeting and so on). It handles English and a few romanized Hindi and Kannada words. Other scripts are marked unsupported. It colours the charts and gives the model a hint that is labelled as possibly wrong. It is not machine learning and not clinical.
-- **Self-care picks.** Matching your moods, report bands, journal feelings, chats and interests against tags in a fixed library, with the reason shown.
-
-## Privacy and security
-
-- Everything is stored in `data/quadraminds.db` on this computer. The model runs locally.
-- Registration asks for consent and lets you choose whether chats and reports are kept. Settings offers a full JSON export, delete-all-content and account deletion.
-- Passwords use scrypt. Sessions are random tokens kept hashed in the database, sent in an HttpOnly cookie, and expire after 14 days.
-- Every state-changing request needs a custom header and a same-origin check (cross-site request protection). All SQL is parameterised. Page text is built with `textContent`, and downloads are HTML-escaped.
-- Rate limits (per user or address, in memory): login 8 per 10 minutes, registration, chat 40 per minute, assessment answers, report creation 6 per 10 minutes, speech 30 per minute, journal analysis 8 per 10 minutes.
-- Every query is scoped to the signed-in user. Tests check that a second account cannot read the first one's journal, chats, reports, self-care history or downloads.
-- Errors are logged by kind and place only, never content. Model details and diagnostics are visible only to the administrator.
-- Journal entries marked private are never sent to the AI and show no preview.
-- If speech recognition falls back to the browser's own service, the browser vendor may get the audio. Settings says which is active.
-- Do not expose the app to the internet without HTTPS and a security review.
-
-## Backups
-
-A copy of the database is made automatically when the server starts (at most once a day) and on demand from System Health. The last 10 are kept in `data/backups`. To restore: stop the server, then
-```
-.venv\Scripts\python scripts\restore_backup.py                       (lists them)
-.venv\Scripts\python scripts\restore_backup.py quadramind-20261231-101500.db
-```
-The old database is kept as `quadraminds.before-restore.db`.
+- [Project Audit](PROJECT_AUDIT.md)
+- [Project Progress Checklist](PROJECT_PROGRESS.md)
+- [Technical Architecture](docs/TECHNICAL_ARCHITECTURE.md)
+- [API Documentation](docs/API_DOCUMENTATION.md)
+- [Testing Report](docs/TESTING_REPORT.md)
+- [Four-Member Contribution Documentation](docs/TEAM_CONTRIBUTIONS.md)
 
 ## Tests
 
+```powershell
+.venv\Scripts\python.exe -m pytest tests -v
 ```
-pip install pytest
-python -m pytest tests
-```
-55 tests run against a stand-in Ollama (`tests/fake_ollama.py`) that returns canned JSON. They check the plumbing, safety rules, privacy rules and data handling. They cannot judge how good a real model's writing is.
-
-## Project layout
-
-```
-app.py              FastAPI app, middleware, status
-auth.py             registration, login, sessions, admin check
-db.py               SQLite schema, migrations, backup, settings
-ratelimit.py        small in-memory limiter
-ai/                 Ollama client, prompts, language and risk checks, local text analysis
-assess/             question loop, report building and verification, HTML export and compare
-engine/             knowledge base search, questionnaire scoring, safety copy, self-care picks
-kb/                 questionnaires, coping passages, sources, helplines, self-care library
-routes/             companion, assess, wellbeing (mood, journal, analytics), selfcare, account, admin, voice
-web/                the single-page app: js/views/*.js, css/app.css (no build step, no CDN)
-scripts/            probe_languages.py, restore_backup.py
-tests/              pytest suite and the stand-in Ollama
-legacy/             the first rule-based version, kept for reference
-```
-
-The database layer uses Python's built-in `sqlite3` with parameterised queries instead of SQLAlchemy. It keeps the install small, and every query is in `db.py` or the route file that uses it.
-
-## Honest limitations
-
-- **Real-model quality is not verified.** This version was built and tested where no model could be downloaded. Question quality, reply quality, report wording, and Kannada, Telugu and Malayalam quality all depend on your model and are unchecked.
-- **Local speech recognition** (`faster-whisper`) and the browser microphone were not run here either. Spoken replies depend on voices installed on your device.
-- **PDF export** is the browser's Print dialog with "Save as PDF", which handles every script correctly. There is no server-side PDF file.
-- **Daily reminders** appear only while the app is open in a browser tab.
-- **Knowledge base**: the coping and questionnaire notes are paraphrases written for this project. Check them against the cited books. PSS-10 and ISI are copyrighted instruments, so confirm your use is permitted.
-- The crisis keyword list is a safety net, not complete. Helpline numbers were checked on 2026-12-15 and should be re-checked.
-- Rate limits and sessions live in one server process. This is built for one computer, not for many users behind a load balancer.

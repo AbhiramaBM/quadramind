@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>QuadraMind</title>
-    <meta name="description" content="A private mental wellness companion and reflection tool that runs on your own computer." />
+    <title>QuadraMinds — Psychology Knowledge &amp; Wellness Platform</title>
+    <meta name="description" content="A private, evidence-grounded psychology knowledge companion, adaptive assessment, mood, and wellness intelligence platform." />
     <script>
       try {
         const t = localStorage.getItem("qm_theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
@@ -14,8 +14,10 @@
     <link rel="stylesheet" href="/static/css/app.css" />
   </head>
   <body>
+    <canvas id="bg-particles" aria-hidden="true"></canvas>
     <div id="app"></div>
-    <noscript>QuadraMind needs JavaScript.</noscript>
+    <noscript>QuadraMinds needs JavaScript.</noscript>
+    <script src="/static/vendor/chart.umd.min.js"></script>
     <script type="module" src="/static/js/app.js"></script>
   </body>
 </html>

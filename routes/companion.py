@@ -1,4 +1,3 @@
-import asyncio
 import json
 import time
 from itertools import count
@@ -9,14 +8,14 @@ from pydantic import BaseModel, Field
 
 import db
 import ratelimit
-from ai import lang as L, nlp, ollama, prompts, risk
+from ai import companion_engine, nlp
 from auth import current_user
 from engine import safety
 
 router = APIRouter(prefix="/api/companion")
 
-WINDOW = 16  # messages sent to the model each turn
-MODES = list(prompts.MODES)
+WINDOW = 16
+MODES = ["general", "stress", "anxiety", "relationship", "motivation", "academic", "reflection"]
 
 # chats live here, in memory only, when the user has switched "save chats" off
 TEMP = {}
@@ -63,6 +62,27 @@ def _esc(q):
     return q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
+def _jloads(raw, default):
+    try:
+        v = json.loads(raw or "")
+        return v
+    except Exception:
+        return default
+
+
+def _format_msg(m):
+    return {
+        "id": m["id"],
+        "role": m["role"],
+        "content": m["content"],
+        "created": m["created"],
+        "topic": m.get("topic", ""),
+        "references": _jloads(m.get("references_json"), []),
+        "followups": _jloads(m.get("followups_json"), []),
+        "source_mode": m.get("source_mode", "retrieval"),
+    }
+
+
 @router.get("/threads")
 def threads(q: str = "", limit: int = Query(30, ge=1, le=100), offset: int = Query(0, ge=0), u=Depends(current_user)):
     q = q.strip()[:80]
@@ -71,7 +91,8 @@ def threads(q: str = "", limit: int = Query(30, ge=1, le=100), offset: int = Que
         rows = db.many(
             "select id, title, mode, updated from threads t where user_id=? and (title like ? escape '\\' or exists "
             "(select 1 from messages m where m.thread_id=t.id and m.content like ? escape '\\')) order by updated desc limit ? offset ?",
-            (u["id"], like, like, limit, offset))
+            (u["id"], like, like, limit, offset),
+        )
     else:
         rows = db.many("select id, title, mode, updated from threads where user_id=? order by updated desc limit ? offset ?", (u["id"], limit, offset))
     tmp = []
@@ -120,12 +141,20 @@ def messages(tid: int, before: int = 0, limit: int = Query(40, ge=1, le=100), u=
         rows = rows[-limit:]
     else:
         if before:
-            rows = db.many("select id, role, content, created from messages where thread_id=? and id<? order by id desc limit ?", (tid, before, limit + 1))
+            rows = db.many(
+                "select id, role, content, created, topic, references_json, followups_json, source_mode "
+                "from messages where thread_id=? and id<? order by id desc limit ?",
+                (tid, before, limit + 1),
+            )
         else:
-            rows = db.many("select id, role, content, created from messages where thread_id=? order by id desc limit ?", (tid, limit + 1))
+            rows = db.many(
+                "select id, role, content, created, topic, references_json, followups_json, source_mode "
+                "from messages where thread_id=? order by id desc limit ?",
+                (tid, limit + 1),
+            )
         more = len(rows) > limit
         rows = list(reversed(rows[:limit]))
-    out = [{"id": m["id"], "role": m["role"], "content": m["content"], "created": m["created"]} for m in rows]
+    out = [_format_msg(m) for m in rows]
     return {"thread": {"id": tid, "title": t["title"], "mode": t["mode"], "temporary": tmp}, "messages": out, "has_more": more}
 
 
@@ -153,53 +182,66 @@ def delete_thread(tid: int, u=Depends(current_user)):
 def patterns(u=Depends(current_user)):
     rows = db.many(
         "select m.emotion, m.sentiment, m.created from messages m join threads t on t.id=m.thread_id "
-        "where t.user_id=? and m.role='user' and m.created>? order by m.id desc limit 500", (u["id"], time.time() - 30 * 86400))
+        "where t.user_id=? and m.role='user' and m.created>? order by m.id desc limit 500",
+        (u["id"], time.time() - 30 * 86400),
+    )
     out = nlp.patterns(rows)
-    out["note"] = ("Counted from words in your own saved messages with a simple word list. It is a rough guide to what comes up, "
-                   "not a measure of how you are, and it only covers English and some romanized Hindi and Kannada.")
+    out["note"] = (
+        "Counted from words in your own saved messages with a simple word list. It is a rough guide to what comes up, "
+        "not a measure of how you are, and it only covers English and some romanized Hindi and Kannada."
+    )
     return out
 
 
-# ---------- storage helpers that hide saved vs unsaved chats ----------
+# ---------- storage helpers ----------
 
 def _history(t, tmp, tid):
     if tmp:
         rows = t["messages"]
-        recent, older = rows[-WINDOW:], rows[:-WINDOW]
-    else:
-        recent = list(reversed(db.many("select id, role, content from messages where thread_id=? order by id desc limit ?", (tid, WINDOW))))
-        older = []
-        if len(recent) == WINDOW:
-            older = db.many("select content, emotion from messages where thread_id=? and role='user' and id<? order by id desc limit 60", (tid, recent[0]["id"]))
+        return rows[-WINDOW:], rows[:-WINDOW]
+    recent = list(reversed(db.many(
+        "select id, role, content, references_json from messages where thread_id=? order by id desc limit ?",
+        (tid, WINDOW),
+    )))
+    older = []
+    if len(recent) == WINDOW:
+        older = db.many(
+            "select content, emotion from messages where thread_id=? and role='user' and id<? order by id desc limit 60",
+            (tid, recent[0]["id"]),
+        )
     return recent, older
 
 
-def _memory(older):
-    if not older:
-        return ""
-    words = nlp.keywords([m["content"] for m in older])
-    emo = nlp.patterns([{"emotion": m.get("emotion", "")} for m in older])["emotions"]
-    bits = []
-    if words:
-        bits.append("topics that came up: " + ", ".join(words))
-    if emo:
-        bits.append("feelings they expressed: " + ", ".join(e["name"] for e in emo[:3]))
-    return ("Earlier in this same conversation (older than the messages you can see) " + "; ".join(bits) + ". "
-            "Treat this as a loose reminder only.") if bits else ""
-
-
-def _add(t, tmp, tid, role, content, a=None):
+def _add(t, tmp, tid, role, content, a=None, meta=None):
     now = time.time()
     a = a or {}
+    meta = meta or {}
+    refs_json = db.dumps(meta.get("references") or [])
+    fups_json = db.dumps(meta.get("followups") or [])
+    topic = meta.get("topic", "")
+    source_mode = meta.get("source_mode", "retrieval")
     if tmp:
-        m = {"id": next(_mids), "role": role, "content": content, "created": now}
+        m = {
+            "id": next(_mids),
+            "role": role,
+            "content": content,
+            "created": now,
+            "topic": topic,
+            "references_json": refs_json,
+            "followups_json": fups_json,
+            "source_mode": source_mode,
+        }
         t["messages"].append(m)
         t["updated"] = now
-        return m["id"]
-    mid = db.run("insert into messages (thread_id, role, content, created, emotion, sentiment, intent) values (?,?,?,?,?,?,?)",
-                 (tid, role, content, now, ",".join(a.get("emotions", [])), a.get("sentiment"), a.get("intent", "")))
+        return m["id"], now
+    mid = db.run(
+        "insert into messages (thread_id, role, content, created, emotion, sentiment, intent, topic, references_json, followups_json, source_mode) "
+        "values (?,?,?,?,?,?,?,?,?,?,?)",
+        (tid, role, content, now, ",".join(a.get("emotions", [])), a.get("sentiment"), a.get("intent", ""),
+         topic, refs_json, fups_json, source_mode),
+    )
     db.run("update threads set updated=? where id=?", (now, tid))
-    return mid
+    return mid, now
 
 
 def _drop(t, tmp, mid):
@@ -213,57 +255,73 @@ def _sse(obj):
     return f"data: {json.dumps(obj, ensure_ascii=False)}\n\n"
 
 
-def _stream_reply(u, tid, t, tmp, content, user_mid, analysis, replace_mid=None):
-    """SSE generator. The user's message is already stored; the reply is stored even if the person presses Stop."""
-    recent, older = _history(t, tmp, tid)
+def _stream_reply(u, tid, t, tmp, content, user_mid, replace_mid=None):
+    recent, _ = _history(t, tmp, tid)
     history = [{"role": m["role"], "content": m["content"]} for m in recent if m["id"] != replace_mid]
     if not history or history[-1]["role"] != "user":
         history.append({"role": "user", "content": content})
-    lang = L.resolve(content, u["language"])
-    msgs = prompts.companion_messages(history, L.rule(lang, u["language"]), u["name"], t["mode"], nlp.hint(analysis), _memory(older))
-    kw = bool(risk.keyword(content))
+
+    seen_ids = []
+    for m in recent:
+        if m["role"] == "assistant" and m["id"] != replace_mid:
+            for ref in _jloads(m.get("references_json"), []):
+                if ref.get("knowledge_id"):
+                    seen_ids.append(ref["knowledge_id"])
 
     async def gen():
-        risk_task = None
-        reply = []
-        failed = False
         try:
-            if kw:
-                yield _sse({"type": "risk", "banner": safety.banner("crisis")})
-            else:
-                risk_task = asyncio.create_task(risk.level(content))
-            try:
-                async for piece in ollama.stream(msgs):
-                    reply.append(piece)
-                    yield _sse({"type": "token", "t": piece})
-            except ollama.AIUnavailable as e:
-                failed = True
-                db.log_error("companion", e.code)
-                yield _sse({"type": "error", "message": e.message, "code": e.code})
-        finally:
-            text = "".join(reply).strip()
-            if failed and not text:
-                if user_mid is not None:
-                    _drop(t, tmp, user_mid)
-            elif text:
-                _add(t, tmp, tid, "assistant", text)
-                if replace_mid is not None:
-                    _drop(t, tmp, replace_mid)
-                if t["title"] == "New chat":
-                    title = content[:40]
-                    if tmp:
-                        t["title"] = title
-                    else:
-                        db.run("update threads set title=? where id=?", (title, tid))
-            if risk_task and (failed or not text):
-                risk_task.cancel()
-        if failed:
+            result = await companion_engine.generate_reply(u, content, history, mode=t["mode"], seen_knowledge_ids=seen_ids[-4:])
+        except Exception as e:
+            db.log_error("companion", type(e).__name__)
+            if user_mid is not None:
+                _drop(t, tmp, user_mid)
+            yield _sse({"type": "error", "message": "Something went wrong while retrieving psychology knowledge."})
             return
-        if risk_task:
-            lvl = await risk_task
-            if lvl != "none":
-                yield _sse({"type": "risk", "banner": safety.banner(lvl)})
-        yield _sse({"type": "done", "language": lang["code"], "emotions": analysis["emotions"]})
+
+        if result["risk"] != "none":
+            yield _sse({"type": "risk", "banner": safety.banner(result["risk"])})
+
+        reply_text = result["reply"]
+        # Stream smoothly in small word groups so the typing experience feels natural
+        chunks = reply_text.split(" ")
+        buf = []
+        for idx, word in enumerate(chunks):
+            buf.append(word)
+            if len(buf) >= 3 or idx == len(chunks) - 1:
+                piece = " ".join(buf) + ("" if idx == len(chunks) - 1 else " ")
+                buf = []
+                yield _sse({"type": "token", "t": piece})
+
+        bot_mid, bot_ts = _add(
+            t, tmp, tid, "assistant", reply_text,
+            meta={
+                "topic": result["topic"],
+                "references": result["references"],
+                "followups": result["followups"],
+                "source_mode": result["source_mode"],
+            },
+        )
+        if replace_mid is not None:
+            _drop(t, tmp, replace_mid)
+        if t["title"] == "New chat":
+            title = content[:40]
+            if tmp:
+                t["title"] = title
+            else:
+                db.run("update threads set title=? where id=?", (title, tid))
+
+        yield _sse({
+            "type": "done",
+            "id": bot_mid,
+            "created": bot_ts,
+            "topic": result["topic"],
+            "language": result["lang"]["code"],
+            "emotions": result["analysis"]["emotions"],
+            "references": result["references"],
+            "followups": result["followups"],
+            "related_topics": result["related_topics"],
+            "source_mode": result["source_mode"],
+        })
 
     return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
@@ -276,8 +334,8 @@ async def send(tid: int, p: MessageIn, u=Depends(current_user)):
     if not content:
         raise HTTPException(400, "Write a message first.")
     analysis = nlp.analyze(content)
-    mid = _add(t, tmp, tid, "user", content, analysis)
-    return _stream_reply(u, tid, t, tmp, content, mid, analysis)
+    mid, _ = _add(t, tmp, tid, "user", content, analysis)
+    return _stream_reply(u, tid, t, tmp, content, mid)
 
 
 @router.post("/threads/{tid}/regenerate")
@@ -292,4 +350,4 @@ async def regenerate(tid: int, u=Depends(current_user)):
     if len(rows) < 2 or rows[-1]["role"] != "assistant" or rows[-2]["role"] != "user":
         raise HTTPException(400, "There is no reply to redo.")
     last_user = rows[-2]
-    return _stream_reply(u, tid, t, tmp, last_user["content"], None, nlp.analyze(last_user["content"]), replace_mid=rows[-1]["id"])
+    return _stream_reply(u, tid, t, tmp, last_user["content"], None, replace_mid=rows[-1]["id"])

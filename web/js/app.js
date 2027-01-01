@@ -1,10 +1,11 @@
 import { api, events } from "./api.js";
-import { route, match, go, current } from "./router.js";
-import { h, icon, toast } from "./ui.js";
+import { route, match, go, current, queryParams } from "./router.js";
+import { h, icon, toast, observeReveals, initParticles } from "./ui.js";
 import { loadVoiceInfo, tts, voicePrefs } from "./voice.js";
-import { loginView, registerView } from "./views/auth.js";
+import { loginView, registerView, forgotPasswordView, resetPasswordView, verifyEmailView } from "./views/auth.js";
 import { dashboardView } from "./views/dashboard.js";
 import { companionView } from "./views/companion.js";
+import { knowledgeView } from "./views/knowledge.js";
 import { assessHome, assessRun, screeningView, scaleView } from "./views/assess.js";
 import { reportView } from "./views/report.js";
 import { moodView } from "./views/mood.js";
@@ -31,9 +32,13 @@ export function setUser(u) {
 
 route("/login", loginView, { public: true });
 route("/register", registerView, { public: true });
+route("/forgot-password", forgotPasswordView, { public: true });
+route("/reset-password", resetPasswordView, { public: true });
+route("/verify-email", verifyEmailView, { public: true });
 route("/", dashboardView);
 route("/companion", companionView);
 route("/companion/:id", companionView);
+route("/knowledge", knowledgeView);
 route("/assess", assessHome);
 route("/assess/:id", assessRun);
 route("/assess/:id/screening", screeningView);
@@ -50,12 +55,19 @@ route("/settings", settingsView);
 route("/help", helpView);
 route("/health", healthView);
 
-// [path, icon, label, shown in the phone bar]
 const NAV = [
-  ["/", "home", "Dashboard", true], ["/companion", "chat", "AI Companion", true], ["/assess", "clip", "Assessment", true],
-  ["/mood", "heart", "Mood Tracker", true], ["/journal", "book", "Personal Journal", false], ["/analytics", "chart", "Progress Analytics", false],
-  ["/history", "clock", "Assessment History", false], ["/reports", "list", "Saved Reports", false], ["/selfcare", "leaf", "Self-care", false],
-  ["/settings", "gear", "Settings", false], ["/help", "shield", "Help and Safety", false],
+  ["/", "home", "Dashboard", true],
+  ["/companion", "chat", "Companion", true],
+  ["/knowledge", "brain", "Psychology KB", false],
+  ["/assess", "clip", "Assessment", true],
+  ["/mood", "heart", "Mood Tracker", true],
+  ["/journal", "book", "Personal Journal", false],
+  ["/analytics", "chart", "Analytics", false],
+  ["/history", "clock", "Assessment History", false],
+  ["/reports", "list", "Saved Reports", false],
+  ["/selfcare", "leaf", "Self-care", false],
+  ["/settings", "gear", "Settings", false],
+  ["/help", "shield", "Help & Safety", false],
 ];
 
 function navItems() {
@@ -73,7 +85,7 @@ function openMore(path) {
   document.body.append(sheet);
 }
 
-function toggleTheme() {
+export function toggleTheme() {
   setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
   render();
 }
@@ -85,7 +97,9 @@ function shell(content, path) {
     navItems().map(([p, ic, label, bar]) => h("a", { href: "#" + p, class: (active(p, path) ? "on " : "") + (bar ? "" : "extra"), title: label }, icon(ic, 20), label)),
     h("button", { class: "more", type: "button", onclick: () => openMore(path), "aria-label": "More pages" }, icon("more", 20), "More"));
   return h("div", { class: "shell" },
-    h("aside", { class: "side" }, h("div", { class: "brand" }, h("span", { class: "mark" }, icon("logo", 18)), "QuadraMind"), nav,
+    h("aside", { class: "side" },
+      h("div", { class: "brand" }, h("span", { class: "mark" }, icon("logo", 18)), "QuadraMinds"),
+      nav,
       h("div", { class: "foot" }, themeBtn, h("span", { class: "tiny muted", style: { padding: "0 10px", wordBreak: "break-all" } }, app.user ? app.user.email : ""))),
     h("main", { class: "main" }, content));
 }
@@ -94,18 +108,22 @@ let token = 0;
 export async function render() {
   const my = ++token;
   const path = current();
+  const q = queryParams();
   const m = match(path) || match("/");
   tts.stop();
   if (!app.user && !m.r.public) return go("/login");
-  if (app.user && m.r.public) return go("/");
+  if (app.user && m.r.public && path !== "/verify-email") return go("/");
   const view = h("div", { class: "view" });
   root.replaceChildren(m.r.public ? view : shell(view, path));
   try {
-    await m.r.handler(view, m.params);
+    await m.r.handler(view, { ...m.params, query: q });
   } catch (e) {
     if (my === token && e.status !== 401) view.replaceChildren(h("div", { class: "notice", role: "alert" }, e.message || "Something went wrong."));
   }
-  if (my === token) window.scrollTo(0, 0);
+  if (my === token) {
+    observeReveals(root);
+    window.scrollTo(0, 0);
+  }
 }
 
 export async function refreshStatus() {
@@ -113,7 +131,6 @@ export async function refreshStatus() {
   return app.status;
 }
 
-// daily check-in reminder. Works only while QuadraMind is open in a browser tab.
 let lastReminder = "";
 async function reminderTick() {
   const u = app.user;
@@ -128,13 +145,14 @@ async function reminderTick() {
     if (todayRow) return;
   } catch (_) { return; }
   toast("A gentle reminder: you have not checked in today.");
-  if ("Notification" in window && Notification.permission === "granted") new Notification("QuadraMind", { body: "How are you feeling today?" });
+  if ("Notification" in window && Notification.permission === "granted") new Notification("QuadraMinds", { body: "How are you feeling today?" });
 }
 
 events.addEventListener("signed-out", () => { setUser(null); go("/login"); });
 window.addEventListener("hashchange", render);
 
 (async function boot() {
+  initParticles();
   try { setUser(await api("/api/auth/me")); } catch (_) { setUser(null); }
   if (app.user) { loadVoiceInfo(); await refreshStatus(); }
   render();

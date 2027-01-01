@@ -12,7 +12,14 @@ export function go(path) {
 }
 
 export function current() {
-  return location.hash.slice(1) || "/";
+  const raw = location.hash.slice(1) || "/";
+  return raw.split("?")[0] || "/";
+}
+
+export function queryParams() {
+  const raw = location.hash.slice(1) || "";
+  const idx = raw.indexOf("?");
+  return idx >= 0 ? Object.fromEntries(new URLSearchParams(raw.slice(idx + 1))) : {};
 }
 
 export function match(path) {

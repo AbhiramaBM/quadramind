@@ -5,10 +5,13 @@ from fastapi import HTTPException
 
 _hits = defaultdict(deque)
 
-# name: (max calls, window seconds). In memory, per user, reset when the server restarts.
+# name: (max calls, window seconds). In memory, per user/host, reset on restart.
 LIMITS = {
     "login": (8, 600),
     "register": (10, 3600),
+    "forgot": (6, 900),
+    "reset": (8, 900),
+    "verify": (8, 900),
     "chat": (40, 60),
     "assess_answer": (40, 60),
     "report": (6, 600),
