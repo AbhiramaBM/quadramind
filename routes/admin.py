@@ -6,9 +6,8 @@ from fastapi import APIRouter, Depends
 
 import config
 import db
-from ai import llm_adapter
 from auth import require_admin
-from engine import mailer, psychology_kb, retrieval
+from engine import mailer, psychology_kb
 from routes import voice
 
 router = APIRouter(prefix="/api/admin")
@@ -68,9 +67,8 @@ def diagnostics(u=Depends(require_admin)):
             "verified_entries": kb_verified,
             "topics": len(psychology_kb.TOPICS),
             "sources": db.one("select count(*) n from knowledge_sources")["n"],
-            "embeddings_configured": retrieval.embeddings_configured(),
         },
-        "llm": llm_adapter.status(),
+        "engine": {"mode": "knowledge_engine", "external_ai": False, "local_llm": False},
         "mail": mailer.status(),
         "speech": {"local_stt": voice.available(), "whisper_model": config.WHISPER_MODEL},
         "storage": {"data_folder": _dir_size(config.DATA_DIR), "disk_free": usage.free},

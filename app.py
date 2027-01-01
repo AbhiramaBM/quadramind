@@ -6,7 +6,6 @@ from fastapi.staticfiles import StaticFiles
 
 import config
 import db
-from ai import llm_adapter
 from auth import current_user, router as auth_router
 from engine import mailer, psychology_kb, safety
 from routes import account, admin, assess, companion, knowledge, selfcare, voice, wellbeing
@@ -27,7 +26,6 @@ app = FastAPI(title="QuadraMinds", version=config.VERSION, lifespan=lifespan)
 
 @app.middleware("http")
 async def guard(request: Request, call_next):
-    # every state-changing call has to come from our own page, which sets this header
     if request.method not in ("GET", "HEAD", "OPTIONS"):
         origin = request.headers.get("origin")
         same_origin = not origin or origin.split("://", 1)[-1] == request.headers.get("host")
@@ -35,11 +33,11 @@ async def guard(request: Request, call_next):
             return JSONResponse({"detail": "Blocked."}, status_code=403)
     try:
         resp = await call_next(request)
-    except Exception as e:  # log error type & route only, never user content
+    except Exception as e:
         db.log_error(request.url.path, type(e).__name__)
         return JSONResponse({"detail": "Something went wrong on the server. It has been noted on the diagnostics page."}, status_code=500)
-    if request.url.path.startswith("/api/"):
-        resp.headers["Cache-Control"] = "no-store"
+    if request.url.path == "/" or request.url.path.startswith(("/api/", "/static/js/", "/static/css/")):
+        resp.headers["Cache-Control"] = "no-store, must-revalidate"
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
     resp.headers.setdefault("Referrer-Policy", "no-referrer")
     return resp
@@ -47,22 +45,19 @@ async def guard(request: Request, call_next):
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "version": config.VERSION, "mode": llm_adapter.status()["mode"]}
+    return {"ok": True, "version": config.VERSION, "mode": "knowledge_engine"}
 
 
 @app.get("/api/status")
 def status(u=Depends(current_user)):
     total = db.one("select count(*) n from knowledge_entries")["n"]
     verified = db.one("select count(*) n from knowledge_entries where verified=1")["n"]
-    out = {
+    return {
         "knowledge": {"ready": total > 0, "entries": total, "verified": verified, "topics": len(psychology_kb.TOPICS)},
-        "llm": llm_adapter.status(),
+        "engine": {"mode": "knowledge_engine", "external_ai": False, "local_llm": False},
         "mail": mailer.status(),
         "stt": voice.available(),
     }
-    if not u["is_admin"]:
-        out["llm"] = {"mode": out["llm"]["mode"], "configured": out["llm"]["configured"]}
-    return out
 
 
 @app.get("/api/safety")

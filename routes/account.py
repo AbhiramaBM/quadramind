@@ -42,6 +42,20 @@ def get(u=Depends(current_user)):
     return auth.public(u)
 
 
+@router.get("/profile")
+def profile(u=Depends(current_user)):
+    uid = u["id"]
+    counts = {
+        "checkins": db.one("select count(*) n from moods where user_id=?", (uid,))["n"],
+        "journal": db.one("select count(*) n from journal where user_id=?", (uid,))["n"],
+        "chats": db.one("select count(*) n from threads where user_id=?", (uid,))["n"],
+        "messages": db.one("select count(*) n from messages m join threads t on t.id=m.thread_id where t.user_id=? and m.role='user'", (uid,))["n"],
+        "reports": db.one("select count(*) n from reports where user_id=?", (uid,))["n"],
+        "selfcare": db.one("select count(*) n from selfcare_log where user_id=?", (uid,))["n"],
+    }
+    return {"user": auth.public(u), "member_since": u["created"], "stats": counts}
+
+
 @router.put("")
 def update(p: ProfileIn, u=Depends(current_user)):
     fields, vals = [], []

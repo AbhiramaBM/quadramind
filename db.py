@@ -165,7 +165,9 @@ NEW_COLUMNS = [
     ("messages", "topic", "text not null default ''"),
     ("messages", "references_json", "text not null default '[]'"),
     ("messages", "followups_json", "text not null default '[]'"),
-    ("messages", "source_mode", "text not null default 'retrieval'"),
+    ("messages", "source_mode", "text not null default 'knowledge_engine'"),
+    ("messages", "feedback", "integer not null default 0"),
+    ("messages", "emotion_state", "text not null default ''"),
     ("moods", "intensity", "integer"),
     ("moods", "stress", "integer"),
     ("moods", "sleep_hours", "real"),
@@ -180,7 +182,6 @@ def _migrate(c):
         have = {r["name"] for r in c.execute(f"pragma table_info({table})")}
         if col not in have:
             c.execute(f"alter table {table} add column {col} {ddl}")
-    # the first account on a fresh install runs the computer, so it is the local administrator
     if not c.execute("select 1 from users where is_admin=1").fetchone():
         c.execute("update users set is_admin=1 where id=(select min(id) from users)")
 
@@ -235,7 +236,6 @@ def dumps(x):
 
 
 def backup_to(dest):
-    # sqlite's own online backup, safe while the app is running
     src = sqlite3.connect(path())
     try:
         out = sqlite3.connect(dest)
@@ -248,7 +248,6 @@ def backup_to(dest):
 
 
 def log_error(where, kind, note=""):
-    # never pass user text in here
     try:
         run("insert into app_errors (ts, where_, kind, note) values (?,?,?,?)", (time.time(), where[:80], kind[:80], note[:200]))
         run("delete from app_errors where id not in (select id from app_errors order by id desc limit 200)")

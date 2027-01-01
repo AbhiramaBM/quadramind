@@ -14,7 +14,7 @@ from datetime import date, timedelta
 from fastapi import HTTPException
 
 import db
-from ai import companion_engine, llm_adapter, nlp
+from ai import nlp
 from engine import kb, retrieval, safety, selfcare
 from . import flow
 
@@ -305,18 +305,6 @@ async def build(user, aid):
         + (f"Across {flow.answered(state)} answered prompts, your responses highlighted {len(points)} verified reflection points. " if points else "")
         + (f"Completed questionnaires: {', '.join(s['name'] + ' (' + s['band'] + ')' for s in scores)}." if scores else "No standard questionnaires were completed in this session.")
     )
-    if llm_adapter.is_configured() and points:
-        try:
-            gen = await llm_adapter.generate(
-                "Summarize these verified reflection points in 3 gentle, non-diagnostic sentences speaking as 'you'. Add no new claims.",
-                [{"role": "user", "content": "\n".join(f"- {p}" for p in points)}],
-                temperature=0.3,
-                max_tokens=180,
-            )
-            if gen:
-                summary = gen
-        except llm_adapter.HostedLLMError:
-            pass
 
     now = time.time()
     entry = state["entry"]

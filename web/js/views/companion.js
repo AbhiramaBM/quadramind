@@ -1,18 +1,37 @@
-import { api, stream } from "../api.js";
-import { go } from "../router.js";
-import { h, icon, banner, toast, timeText, renderMarkdown } from "../ui.js";
-import { micWidget, speakerButton, tts } from "../voice.js";
-import { app, setUser } from "../app.js";
+import { api, stream } from "../api.js?v=5.1.0";
+import { go } from "../router.js?v=5.1.0";
+import { h, icon, banner, toast, timeText, renderMarkdown } from "../ui.js?v=5.1.0";
+import { micWidget, speakerButton, tts } from "../voice.js?v=5.1.0";
+import { app, setUser } from "../app.js?v=5.1.0";
 
 const MODES = [
-  ["general", "General support"],
-  ["stress", "Stress management"],
-  ["anxiety", "Anxiety education"],
+  ["general", "General Support"],
+  ["stress", "Stress Management"],
+  ["anxiety", "Anxiety Education"],
   ["relationship", "Relationships"],
-  ["motivation", "Motivation & confidence"],
-  ["academic", "Academic pressure"],
-  ["reflection", "Personal reflection"],
+  ["motivation", "Motivation"],
+  ["academic", "Academic Pressure"],
+  ["reflection", "Personal Reflection"],
 ];
+
+const LANGS = [
+  ["auto", "Auto"],
+  ["en", "English"],
+  ["hi", "Hindi"],
+  ["kn", "Kannada"],
+  ["ta", "Tamil"],
+  ["te", "Telugu"],
+  ["ml", "Malayalam"],
+];
+
+const EMO_LABELS = {
+  supportive: "Attentive & Supportive",
+  calming: "Calming & Grounding",
+  empathetic: "Warm & Empathetic",
+  encouraging: "Encouraging",
+  grounding: "Steady Care",
+  crisis: "Immediate Safety Focus",
+};
 
 function refCard(r) {
   return h("details", { class: "ref-card" },
@@ -28,27 +47,22 @@ function refCard(r) {
         h("span", {}, h("b", {}, "Source: "), r.source_title),
         r.verified ? h("span", { class: "tag ok" }, "Verified source") : h("span", { class: "tag warn" }, "Unverified")),
       r.source_url ? h("p", { class: "tiny muted" },
-        r.source_url.startsWith("http")
-          ? h("a", { href: r.source_url, target: "_blank", rel: "noopener noreferrer" }, r.source_url)
-          : r.source_url) : null,
-      r.related_concepts && r.related_concepts.length
-        ? h("div", { class: "row wrap" }, h("span", { class: "tiny muted" }, "Related:"),
-            h("a", { class: "chip", href: `#/knowledge?topic=${encodeURIComponent(r.topic)}`, style: { fontSize: "12px", padding: "3px 10px", textDecoration: "none" } }, `More in ${r.topic}`))
-        : null));
+        r.source_url.startsWith("http") ? h("a", { href: r.source_url, target: "_blank", rel: "noopener noreferrer" }, r.source_url) : r.source_url) : null));
 }
 
 export async function companionView(view, params) {
   const id = params.id ? Number(params.id) : null;
   const threadsBox = h("div", { class: "threads" });
-  const pane = h("div", { class: "pane" });
+  const pane = h("div", { class: "chat-main" });
   let q = "";
 
   async function loadThreads() {
-    const list = await api("/api/companion/threads?limit=60" + (q ? "&q=" + encodeURIComponent(q) : ""));
-    const search = h("input", { class: "input", type: "search", placeholder: "Search chats", value: q, "aria-label": "Search chats", style: { padding: "8px 10px" } });
+    const rawList = await api("/api/companion/threads?limit=60" + (q ? "&q=" + encodeURIComponent(q) : ""));
+    const list = Array.isArray(rawList) ? rawList : (rawList?.items || []);
+    const search = h("input", { class: "input", type: "search", placeholder: "Search chats...", value: q, "aria-label": "Search chats", style: { padding: "8px 10px" } });
     search.addEventListener("keydown", (e) => { if (e.key === "Enter") { q = search.value.trim(); loadThreads(); } });
     threadsBox.replaceChildren(
-      h("button", { class: "btn primary sm", type: "button", onclick: () => newChat("general"), style: { justifyContent: "center", marginBottom: "6px" } }, icon("plus", 15), "New conversation"),
+      h("button", { class: "btn primary sm", type: "button", onclick: () => newChat("general"), style: { justifyContent: "center" } }, icon("plus", 15), "New Chat"),
       search,
       ...list.map((t) => h("div", { class: "trow" },
         h("button", { type: "button", class: "tbtn" + (t.id === id ? " on" : ""), title: t.title, onclick: () => go("/companion/" + t.id) },
@@ -57,7 +71,7 @@ export async function companionView(view, params) {
           class: "btn ghost icon sm", type: "button", title: "Delete chat", "aria-label": "Delete chat",
           onclick: async () => { if (confirm("Delete this conversation?")) { await api(`/api/companion/threads/${t.id}`, { method: "DELETE" }); if (t.id === id) go("/companion"); else loadThreads(); } },
         }, icon("trash", 14)))),
-      !list.length ? h("p", { class: "tiny muted", style: { padding: "6px 10px" } }, q ? "No chats match." : "No chats yet.") : null);
+      !list.length ? h("p", { class: "tiny muted", style: { padding: "6px 8px" } }, q ? "No chats match." : "No conversations yet.") : null);
   }
 
   async function newChat(mode = "general") {
@@ -65,43 +79,56 @@ export async function companionView(view, params) {
     go("/companion/" + t.id);
   }
 
-  view.append(h("div", { class: "chat" }, threadsBox, pane));
+  view.append(h("div", { class: "chat-studio anim-item" }, h("div", { class: "chat-rail" }, threadsBox), pane));
   await loadThreads();
 
   if (id === null) {
     const modeSel = h("select", { class: "input", style: { width: "auto" }, "aria-label": "Conversation focus" },
       MODES.map(([v, l]) => h("option", { value: v }, l)));
-    const samples = [
+    const starters = [
       "I keep overthinking everything.",
-      "I'm stressed about deadlines and can't sleep.",
-      "I keep putting off important work and feel guilty.",
-      "I feel anxious around social situations.",
+      "Work pressure and exams are keeping me awake at night.",
+      "I feel lonely and disconnected from people lately.",
+      "I keep procrastinating and feeling guilty about it.",
     ];
-    const modeTag = app.status?.llm?.configured ? `Grounded Hosted Adapter (${app.status.llm.model})` : "Retrieval Mode (Curated Psychology Knowledge Base)";
-    pane.append(h("div", { class: "log" },
-      h("div", { class: "hero", style: { marginBottom: "10px" } },
-        h("span", { class: "tag", style: { width: "fit-content" } }, modeTag),
-        h("h1", {}, "QuadraMinds Companion"),
-        h("p", { class: "muted" }, "A calm, psychology-informed companion grounded in curated cognitive, behavioural, sleep, and mindfulness knowledge. I do not diagnose disorders.")),
-      h("label", { class: "field", style: { maxWidth: "320px" } }, "Conversation focus", modeSel),
-      h("div", { class: "row wrap" },
-        h("button", { class: "btn primary", type: "button", onclick: () => newChat(modeSel.value) }, "Start talking")),
-      h("div", { class: "stack", style: { marginTop: "14px" } },
-        h("span", { class: "small muted" }, "Or start directly with a topic:"),
-        h("div", { class: "followups" }, samples.map((s) => h("button", {
-          type: "button", class: "followup-btn",
-          onclick: async () => {
-            const t = await api("/api/companion/threads", { method: "POST", body: { mode: modeSel.value } });
-            sessionStorage.setItem("qm_pending_prompt", s);
-            go("/companion/" + t.id);
-          },
-        }, s))))));
+    pane.append(h("div", { class: "log", style: { justifyContent: "center", alignItems: "center", textAlign: "center" } },
+      h("div", { class: "neural-orb", style: { width: "130px", height: "130px", marginBottom: "10px" }, "aria-hidden": "true" },
+        h("div", { class: "orbit" }),
+        h("div", { class: "orbit o2" }),
+        h("div", { class: "core", style: { width: "66px", height: "66px", borderRadius: "22px" } }, icon("brain", 30))),
+      h("span", { class: "tag ok" }, "Knowledge-Grounded Companion"),
+      h("h1", { style: { fontSize: "28px" } }, "QuadraMinds Companion"),
+      h("p", { class: "muted", style: { maxWidth: "540px" } }, "Calm, supportive, psychology-informed conversation backed by our 20-topic curated knowledge base. Educational reflection only—never diagnoses."),
+      h("div", { class: "row wrap", style: { justifyContent: "center" } },
+        modeSel,
+        h("button", { class: "btn primary", type: "button", onclick: () => newChat(modeSel.value) }, "Start Conversation")),
+      h("div", { class: "stack", style: { maxWidth: "600px", marginTop: "10px" } },
+        h("span", { class: "tiny muted" }, "Suggested starters"),
+        h("div", { class: "followups", style: { justifyContent: "center" } }, starters.map((s) =>
+          h("button", {
+            type: "button", class: "followup-btn",
+            onclick: async () => {
+              const t = await api("/api/companion/threads", { method: "POST", body: { mode: modeSel.value } });
+              sessionStorage.setItem("qm_pending_prompt", s);
+              go("/companion/" + t.id);
+            },
+          }, s))))));
     return;
   }
 
   const page = await api(`/api/companion/threads/${id}/messages?limit=40`);
+  const pageMessages = Array.isArray(page) ? page : (page?.messages || []);
   const log = h("div", { class: "log", "aria-live": "polite" });
   const lang = () => app.user.language;
+
+  const orb = h("div", { class: "avatar-orb state-supportive" }, icon("brain", 19));
+  const emoPill = h("span", { class: "tag" }, EMO_LABELS.supportive);
+
+  function setCompanionMood(state) {
+    const st = state || "supportive";
+    orb.className = "avatar-orb state-" + st;
+    emoPill.textContent = EMO_LABELS[st] || EMO_LABELS.supportive;
+  }
 
   function renderAttachments(wrap, meta) {
     wrap.querySelectorAll(".attach").forEach((x) => x.remove());
@@ -130,51 +157,72 @@ export async function companionView(view, params) {
     const msgBox = h("div", { class: "msg " + role }, contentEl, h("div", { class: "meta-row" }, tsEl, tools));
     const wrap = h("div", { class: "msg-wrap " + role }, msgBox);
     if (role === "assistant") {
+      const upBtn = h("button", {
+        class: "btn ghost sm fb-btn" + (meta.feedback === 1 ? " active" : ""), type: "button", "aria-label": "Helpful",
+        onclick: () => sendFeedback(meta.id, 1, upBtn, downBtn),
+      }, icon("thumbUp", 13));
+      const downBtn = h("button", {
+        class: "btn ghost sm fb-btn" + (meta.feedback === -1 ? " active" : ""), type: "button", "aria-label": "Not helpful",
+        onclick: () => sendFeedback(meta.id, -1, upBtn, downBtn),
+      }, icon("thumbDown", 13));
+
       tools.append(
         speakerButton(() => contentEl.textContent, lang),
         h("button", {
           class: "btn ghost sm", type: "button", "aria-label": "Copy reply",
-          onclick: async () => { try { await navigator.clipboard.writeText(contentEl.textContent); toast("Copied."); } catch (_) { toast("Copy blocked by browser."); } },
-        }, icon("copy", 14), "Copy"));
+          onclick: async () => { try { await navigator.clipboard.writeText(contentEl.textContent); toast("Copied."); } catch (_) { toast("Copy blocked."); } },
+        }, icon("copy", 13), "Copy"),
+        upBtn,
+        downBtn);
+      wrap._msgId = meta.id;
       renderAttachments(wrap, meta);
+      if (meta.emotion_state) setCompanionMood(meta.emotion_state);
     }
     log.append(wrap);
     log.scrollTop = log.scrollHeight;
     return { wrap, msgBox, contentEl, tsEl, tools };
   }
 
+  async function sendFeedback(mid, val, upBtn, downBtn) {
+    const targetId = mid || upBtn.closest(".msg-wrap")?._msgId;
+    if (!targetId) return;
+    const isSame = (val === 1 && upBtn.classList.contains("active")) || (val === -1 && downBtn.classList.contains("active"));
+    const nextVal = isSame ? 0 : val;
+    await api(`/api/companion/messages/${targetId}/feedback`, { method: "POST", body: { feedback: nextVal } });
+    upBtn.classList.toggle("active", nextVal === 1);
+    downBtn.classList.toggle("active", nextVal === -1);
+    toast(nextVal === 1 ? "Thanks for the feedback." : nextVal === -1 ? "Feedback noted." : "Feedback cleared.");
+  }
+
   function markLast() {
     log.querySelectorAll(".regen").forEach((b) => b.remove());
-    const wraps = [...log.querySelectorAll(".msg-wrap.assistant")];
-    const last = wraps.pop();
+    const last = [...log.querySelectorAll(".msg-wrap.assistant")].pop();
     if (last) {
       last.querySelector(".tools").append(
-        h("button", { class: "btn ghost sm regen", type: "button", onclick: () => run("regenerate"), "aria-label": "Regenerate reply" }, icon("refresh", 14), "Regenerate"));
+        h("button", { class: "btn ghost sm regen", type: "button", onclick: () => run("regenerate"), "aria-label": "Regenerate reply" }, icon("refresh", 13), "Regenerate"));
     }
   }
 
-  if (page.has_more) {
+  if (page?.has_more) {
     log.append(h("button", {
       class: "btn sm", type: "button",
       onclick: async (e) => {
-        const older = await api(`/api/companion/threads/${id}/messages?limit=40&before=${page.messages[0].id}`);
+        const older = await api(`/api/companion/threads/${id}/messages?limit=40&before=${pageMessages[0].id}`);
+        const olderMsgs = Array.isArray(older) ? older : (older?.messages || []);
         const anchor = e.currentTarget.nextSibling;
-        older.messages.forEach((m) => {
-          const item = addMsg(m.role, m.content, m);
-          log.insertBefore(item.wrap, anchor);
-        });
-        page.messages = older.messages.concat(page.messages);
+        olderMsgs.forEach((m) => log.insertBefore(addMsg(m.role, m.content, m).wrap, anchor));
+        pageMessages.unshift(...olderMsgs);
         e.currentTarget.remove();
       },
     }, "Load earlier messages"));
   }
-  page.messages.forEach((m) => addMsg(m.role, m.content, m));
-  if (!page.messages.length) {
-    log.append(h("p", { class: "muted small empty", style: { textAlign: "center" } }, "Share what's on your mind—I'll draw from our psychology knowledge base to explore it together."));
+  pageMessages.forEach((m) => addMsg(m.role, m.content, m));
+  if (!pageMessages.length) {
+    log.append(h("p", { class: "muted small empty", style: { textAlign: "center" } }, "Say hello or describe what's on your mind—I'm listening."));
   }
   markLast();
 
-  const box = h("textarea", { class: "input", rows: 1, placeholder: "Type here, or use the microphone...", "aria-label": "Your message" });
+  const box = h("textarea", { class: "input", rows: 1, placeholder: "Share your thoughts or ask a question...", "aria-label": "Your message" });
   const send = h("button", { class: "btn primary icon", type: "submit", "aria-label": "Send" }, icon("send", 18));
   const stop = h("button", { class: "btn hidden", type: "button" }, "Stop");
   const mic = micWidget(lang, (t) => { box.value = (box.value + " " + t).trim(); box.focus(); });
@@ -231,11 +279,11 @@ export async function companionView(view, params) {
       box.value = text;
     } else if (!got) {
       bot.contentEl.textContent = "(stopped)";
-    } else {
-      if (doneMeta) {
-        bot.tsEl.textContent = `${timeText(doneMeta.created)} · ${doneMeta.topic || ""}`;
-        renderAttachments(bot.wrap, doneMeta);
-      }
+    } else if (doneMeta) {
+      bot.wrap._msgId = doneMeta.id;
+      bot.tsEl.textContent = `${timeText(doneMeta.created)} · ${doneMeta.topic || ""}`;
+      setCompanionMood(doneMeta.emotion_state);
+      renderAttachments(bot.wrap, doneMeta);
       if (app.user.read_aloud) tts.speak(got, lang());
     }
     markLast();
@@ -245,10 +293,15 @@ export async function companionView(view, params) {
   const submit = (e) => { e && e.preventDefault(); const t = box.value.trim(); if (!t || busy) return; box.value = ""; run("send", t); };
   box.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(e); } });
 
-  const mode = h("select", {
-    class: "input", "aria-label": "Conversation focus",
-    onchange: async (e) => { await api("/api/companion/threads/" + id, { method: "PATCH", body: { mode: e.target.value } }); toast("Focus updated."); },
+  const modeSel = h("select", {
+    class: "input", style: { width: "auto", padding: "6px 10px" }, "aria-label": "Conversation focus",
+    onchange: async (e) => { await api("/api/companion/threads/" + id, { method: "PATCH", body: { mode: e.target.value } }); toast("Focus mode updated."); },
   }, MODES.map(([v, l]) => h("option", { value: v, selected: v === page.thread.mode }, l)));
+
+  const langSel = h("select", {
+    class: "input", style: { width: "auto", padding: "6px 10px" }, "aria-label": "Companion language",
+    onchange: async (e) => { setUser(await api("/api/account", { method: "PUT", body: { language: e.target.value } })); toast("Language updated."); },
+  }, LANGS.map(([v, l]) => h("option", { value: v, selected: v === app.user.language }, l)));
 
   const readAloud = h("input", {
     type: "checkbox", checked: !!app.user.read_aloud,
@@ -256,22 +309,24 @@ export async function companionView(view, params) {
   });
 
   pane.append(
-    h("div", { class: "modebar" },
-      h("b", { class: "small", style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "35%" } }, page.thread.title),
-      mode,
-      h("button", {
-        class: "btn ghost sm", type: "button",
-        onclick: async () => { const n = prompt("Rename this chat", page.thread.title); if (n && n.trim()) { await api("/api/companion/threads/" + id, { method: "PATCH", body: { title: n.trim() } }); location.reload(); } },
-      }, icon("edit", 14), "Rename"),
-      h("button", {
-        class: "btn ghost sm", type: "button",
-        onclick: async () => { if (confirm("Clear all messages in this chat?")) { await api(`/api/companion/threads/${id}/clear`, { method: "POST" }); location.reload(); } },
-      }, "Clear"),
-      h("button", {
-        class: "btn ghost sm danger", type: "button",
-        onclick: async () => { if (confirm("Delete this chat?")) { await api(`/api/companion/threads/${id}`, { method: "DELETE" }); go("/companion"); } },
-      }, icon("trash", 14), "Delete"),
-      h("label", { class: "row small", style: { marginLeft: "auto" } }, readAloud, "Read aloud")),
+    h("div", { class: "companion-hud" },
+      h("div", { class: "row" },
+        orb,
+        h("div", { class: "stack", style: { gap: "2px" } },
+          h("b", { class: "small", style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "240px" } }, page.thread.title),
+          emoPill)),
+      h("div", { class: "row wrap" },
+        modeSel,
+        langSel,
+        h("button", {
+          class: "btn ghost sm", type: "button",
+          onclick: async () => { const n = prompt("Rename conversation", page.thread.title); if (n && n.trim()) { await api("/api/companion/threads/" + id, { method: "PATCH", body: { title: n.trim() } }); location.reload(); } },
+        }, icon("edit", 14), "Rename"),
+        h("button", {
+          class: "btn ghost sm", type: "button",
+          onclick: async () => { if (confirm("Clear all messages in this chat?")) { await api(`/api/companion/threads/${id}/clear`, { method: "POST" }); location.reload(); } },
+        }, "Clear"),
+        h("label", { class: "row tiny" }, readAloud, "Voice"))),
     bannerSlot,
     log,
     h("form", { class: "composer", onsubmit: submit }, mic, box, stop, send));

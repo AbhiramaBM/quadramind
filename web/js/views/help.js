@@ -1,33 +1,35 @@
-import { api } from "../api.js";
-import { h, helplineList } from "../ui.js";
+import { h, helplineList, icon } from "../ui.js?v=5.1.0";
 
-export async function helpView(view) {
-  const { helplines } = await api("/api/safety");
+const DEFAULT_HELPLINES = {
+  verified_on: "April 2026",
+  emergency: { name: "Emergency Services", number: "112 / 911 / 999", detail: "24/7 local emergency response" },
+  india: [
+    { name: "Tele MANAS", number: "14416 or 1800-891-4416", detail: "India 24/7 free national mental health line" },
+    { name: "Kiran", number: "1800-599-0019", detail: "24/7 toll-free mental health rehabilitation support" },
+  ],
+  international: [
+    { name: "988 Suicide & Crisis Lifeline", number: "Call or text 988", detail: "US & Canada, 24/7" },
+    { name: "Befrienders Worldwide", number: "befrienders.org", detail: "International confidential crisis directory" },
+  ],
+};
+
+export function helpView(view) {
   view.append(
-    h("div", { class: "hero" }, h("h1", {}, "Help and Safety"), h("p", { class: "muted" }, "If you are in danger or thinking about ending your life, please reach out now.")),
-    h("div", { class: "stack lg" },
-      h("div", { class: "banner crisis" },
-        h("h3", {}, "Need to talk to someone right now?"),
-        h("p", {}, "In an emergency call 112 (India) or your local emergency service. You can also tell someone near you."),
-        helplineList({ helplines })),
-      h("div", { class: "card stack" }, h("h3", {}, "What QuadraMinds is, and is not"),
-        h("p", {}, "QuadraMinds is a psychology knowledge and personal wellness reflection platform. Its Companion retrieves verified educational concepts from curated psychology books and open-access health resources."),
-        h("p", {}, "It is not a doctor, therapist, or emergency service. It does not diagnose disorders, and screening scores (PHQ-9, GAD-7, PSS-10, ISI) are self-reflection tools rather than clinical diagnoses.")),
-      h("div", { class: "card stack" }, h("h3", {}, "When to seek professional support"),
-        h("ul", { style: { margin: 0, paddingLeft: "20px", display: "grid", gap: "6px" } }, [
-          "Low mood, anxiety, or stress lasting weeks and interfering with sleep, study, work, or relationships.",
-          "Thoughts of self-harm or feeling that life is not worth living.",
-          "Using alcohol or other substances to cope.",
-          "Panic attacks or feeling detached from surroundings.",
-          "Concern from friends or family who care about you.",
-        ].map((x) => h("li", {}, x)))),
-      h("div", { class: "card stack" }, h("h3", {}, "A grounding exercise you can try now"),
-        h("ol", { style: { margin: 0, paddingLeft: "20px", display: "grid", gap: "4px" } }, [
-          "Put both feet on the floor and notice the solid surface under you.",
-          "Name 5 things you see, 4 you feel, 3 you hear, 2 you smell, and 1 you taste.",
-          "Breathe in gently for 4 seconds and exhale slowly for 6 seconds.",
-        ].map((x) => h("li", {}, x))),
-        h("p", { class: "tiny muted" }, "Explore more practices in ", h("a", { href: "#/selfcare" }, "Self-care"), " or ", h("a", { href: "#/knowledge" }, "Psychology KB"), ".")),
-      h("div", { class: "card stack" }, h("h3", {}, "Privacy & Transparency"),
-        h("p", {}, "Your chats, mood check-ins, journal, and reports are stored in your SQLite database. When no external hosted adapter is configured, all retrieval and analysis runs without sending your words to external AI providers."))));
+    h("section", { class: "neural-hero anim-item" },
+      h("div", { class: "stack", style: { gap: "8px", maxWidth: "60ch" } },
+        h("span", { class: "tag ok" }, "Safety & Transparency"),
+        h("h1", {}, "Crisis Resources & Platform Scope"),
+        h("p", { class: "muted" }, "If you are in distress or worried about someone's safety, connect with live human support right away."))),
+    h("div", { class: "bento" },
+      h("div", { class: "glass span-12 stack anim-item" },
+        h("div", { class: "row" }, icon("shield", 18), h("h3", {}, "Immediate Human Helplines")),
+        helplineList({ helplines: DEFAULT_HELPLINES })),
+      h("div", { class: "glass span-6 stack anim-item" },
+        h("h3", {}, "How QuadraMinds Companion Works"),
+        h("p", { class: "small" }, "QuadraMinds runs a transparent, local Psychology Knowledge Engine powered by BM25 + TF-IDF hybrid retrieval over curated open-access mental health references, NLP emotion detection, and structured cognitive-behavioral skills."),
+        h("p", { class: "small muted" }, "It never sends conversations to third-party paid AI APIs and never runs local generative LLMs that hallucinate clinical claims.")),
+      h("div", { class: "glass soft span-6 stack anim-item" },
+        h("h3", {}, "Clinical Boundaries"),
+        h("p", { class: "small" }, "Screenings (PHQ-9, GAD-7, PSS-10, ISI) are structured self-reflection instruments—not medical diagnoses or prescriptions."),
+        h("p", { class: "small muted" }, "When high-distress signals or self-harm language appear, the safety guard immediately interrupts normal flow and surfaces emergency numbers."))));
 }

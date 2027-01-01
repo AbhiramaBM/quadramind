@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 import db
 import ratelimit
-from ai import companion_engine, llm_adapter, nlp
+from ai import companion_engine, nlp
 from assess import report as report_mod
 from auth import current_user
 from engine import retrieval
@@ -290,18 +290,6 @@ async def journal_analyze(p: AnalyzeIn, u=Depends(current_user)):
         f"Across {len(rows)} non-private entries, the main themes centered on {', '.join(top_topics) or 'everyday reflections'}"
         + (f", with recurring feelings of {', '.join(k for k, _ in emo_counts.most_common(2))}." if emo_counts else ".")
     )
-    if llm_adapter.is_configured():
-        try:
-            gen = await llm_adapter.generate(
-                "Summarize these non-private journal excerpts in 3 gentle, non-diagnostic sentences without adding claims.",
-                [{"role": "user", "content": "\n".join(f"[{e['date']}] {e['text'][:400]}" for e in entries)}],
-                temperature=0.3,
-                max_tokens=180,
-            )
-            if gen:
-                summary = gen
-        except llm_adapter.HostedLLMError:
-            pass
 
     questions = [
         f"Looking back across {top_topics[0] if top_topics else 'these entries'}, what pattern felt most noticeable?",

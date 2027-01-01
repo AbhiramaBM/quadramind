@@ -1,25 +1,25 @@
-"""QuadraMinds Companion: Psychology Knowledge-Grounded Conversational Engine.
+"""QuadraMinds Companion: Pure Psychology Knowledge-Based Conversational Engine.
 
-Runs natively via NLP + Hybrid Knowledge Retrieval (BM25 + TF-IDF) + Context Tracking.
-Optionally uses a provider-independent hosted LLM adapter ONLY when configured via env vars,
-and always grounds replies in retrieved, verified psychology knowledge entries.
+100% powered by curated psychology knowledge, NLP emotion/intent recognition,
+hybrid BM25 + TF-IDF retrieval, multilingual templates, and context tracking.
+Zero external paid AI APIs and zero local LLM weights.
 """
 import re
 
-from ai import lang as L, llm_adapter, nlp, risk
+from ai import lang as L, nlp, risk
 from engine import psychology_kb, retrieval
 
 TOPIC_CUES = {
-    "Overthinking": ["overthink", "overthinking", "ruminat", "replay", "spiral", "cant stop thinking", "can't stop thinking", "loop", "intrusive"],
-    "Anxiety education": ["anxious", "anxiety", "panic", "worried", "worry", "nervous", "heart racing", "what if", "restless", "on edge"],
-    "Depression education": ["depressed", "depression", "low mood", "empty", "numb", "hopeless", "no interest", "anhedonia", "pointless"],
-    "Stress management": ["stress", "stressed", "overwhelmed", "overload", "burnout", "pressure", "deadline", "deadlines", "exam", "exams", "workload"],
-    "Sleep psychology": ["sleep", "insomnia", "awake", "night", "cant sleep", "can't sleep", "tired", "fatigue", "exhausted", "waking up"],
+    "Overthinking": ["overthink", "overthinking", "ruminat", "replay", "spiral", "cant stop thinking", "can't stop thinking", "loop", "intrusive", "chinta", "chinte"],
+    "Anxiety education": ["anxious", "anxiety", "panic", "worried", "worry", "nervous", "heart racing", "what if", "restless", "on edge", "ghabrahat", "bhaya"],
+    "Depression education": ["depressed", "depression", "low mood", "empty", "numb", "hopeless", "no interest", "anhedonia", "pointless", "udaas", "dukhi"],
+    "Stress management": ["stress", "stressed", "overwhelmed", "overload", "burnout", "pressure", "deadline", "deadlines", "exam", "exams", "workload", "pareshan", "ottada"],
+    "Sleep psychology": ["sleep", "insomnia", "awake", "night", "cant sleep", "can't sleep", "tired", "fatigue", "exhausted", "waking up", "nidde", "neend"],
     "Self-esteem": ["self-esteem", "self esteem", "confidence", "worthless", "failure", "stupid", "not good enough", "inadequate", "critic", "shame"],
     "Cognitive distortions": ["always", "never", "worst case", "catastroph", "everyone hates", "all or nothing", "black and white", "mind reading"],
-    "Emotional regulation": ["regulate", "overreact", "outburst", "angry", "anger", "furious", "crying", "intensity", "calm down", "numb"],
+    "Emotional regulation": ["regulate", "overreact", "outburst", "angry", "anger", "furious", "crying", "intensity", "calm down", "numb", "gussa", "kopa"],
     "Relationships": ["relationship", "partner", "family", "parents", "friend", "friends", "argument", "fight", "boundary", "boundaries", "trust"],
-    "Social psychology": ["lonely", "loneliness", "isolated", "alone", "embarrass", "judging", "shy", "social"],
+    "Social psychology": ["lonely", "loneliness", "isolated", "alone", "embarrass", "judging", "shy", "social", "akela"],
     "Motivation": ["motivat", "procrastinat", "lazy", "stuck", "focus", "start", "goals", "habit", "give up"],
     "Grief and emotional adjustment": ["grief", "lost", "loss", "died", "passed away", "breakup", "broke up", "mourning", "moving on"],
     "Mindfulness": ["mindful", "present", "breathing", "meditat", "grounding", "urge"],
@@ -42,12 +42,55 @@ MODE_TOPIC_BIAS = {
     "general": [],
 }
 
+# Multilingual natural empathy & follow-up snippets for supported languages
+LOCALE_PHRASES = {
+    "hi": {
+        "hello": "नमस्ते{name}। मैं यहाँ आपकी बात ध्यान से सुनने के लिए हूँ। आप अपनी गति से बता सकते हैं कि आज मन में क्या चल रहा है।",
+        "empathy": "आपने जो साझा किया वह समझ में आता है—ऐसे समय में मन भारी या उलझा हुआ महसूस होना स्वाभाविक है।",
+        "followup": "इस समय कौन-सी बात आपको सबसे ज़्यादा परेशान कर रही है?",
+        "note": "*(नीचे दिया गया मनोवैज्ञानिक संदर्भ कार्ड हमारी सत्यापित ज्ञान-पुस्तिका से लिया गया है — यह सामान्य जानकारी के लिए है, चिकित्सीय निदान नहीं।)*",
+    },
+    "kn": {
+        "hello": "ನಮಸ್ಕಾರ{name}. ನಿಮ್ಮ ಮನಸ್ಸಿನ ಮಾತನ್ನು ಶಾಂತವಾಗಿ ಕೇಳಲು ನಾನು ಇಲ್ಲಿದ್ದೇನೆ. ಇಂದು ನಿಮಗೆ ಏನು ಅನ್ನಿಸುತ್ತಿದೆ ಎಂದು ಹಂಚಿಕೊಳ್ಳಿ.",
+        "empathy": "ನೀವು ಹೇಳಿದ ಪರಿಸ್ಥಿತಿಯಲ್ಲಿ ಒತ್ತಡ ಅಥವಾ ಚಿಂತೆ ಅನ್ನಿಸುವುದು ಸಹಜ. ಒಂದೊಂದಾಗಿ ಇದನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳೋಣ.",
+        "followup": "ಈಗ ನಿಮ್ಮ ಮನಸ್ಸಿಗೆ ಅತಿ ಭಾರವಾಗಿರುವ ವಿಷಯ ಯಾವುದು?",
+        "note": "*(ಕೆಳಗಿನ ಮನೋವಿಜ್ಞಾನ ಮಾಹಿತಿ ಕಾರ್ಡ್ ನಮ್ಮ ಪರಿಶೀಲಿತ ಜ್ಞಾನ ಕೋಶದಿಂದ ಬಂದಿದೆ — ಇದು ಸ್ವ-ಚಿಂತನೆಗಾಗಿ ಮಾತ್ರ, ವೈದ್ಯಕೀಯ ರೋಗನಿರ್ಣಯವಲ್ಲ.)*",
+    },
+    "ta": {
+        "hello": "வணக்கம்{name}. உங்கள் எண்ணங்களை அமைதியாகக் கேட்க நான் இங்கே இருக்கிறேன். இன்று உங்கள் மனதில் என்ன ஓடுகிறது?",
+        "empathy": "நீங்கள் பகிர்ந்த சூழலில் மன அழுத்தம் அல்லது கவலை ஏற்படுவது இயல்பானது. இதை மெதுவாகப் புரிந்துகொள்வோம்.",
+        "followup": "இப்போது உங்களுக்கு மிகுந்த மனச்சுமையாக இருப்பது எது?",
+        "note": "*(கீழே உள்ள உளவியல் தகவல் அட்டை எங்கள் சரிபார்க்கப்பட்ட அறிவுத் தொகுப்பிலிருந்து எடுக்கப்பட்டது — இது மருத்துவ நோயறிதல் அல்ல.)*",
+    },
+    "te": {
+        "hello": "నమస్కారం{name}. మీ ఆలోచనలను ప్రశాంతంగా వినడానికి నేను ఇక్కడ ఉన్నాను. ఈరోజు మీ మనసులో ఏముందో పంచుకోండి.",
+        "empathy": "మీరు చెప్పిన పరిస్థితిలో ఒత్తిడి లేదా ఆందోళన కలగడం సహజం. దీన్ని నిదానంగా అర్థం చేసుకుందాం.",
+        "followup": "ప్రస్తుతం మిమ్మల్ని ఎక్కువగా ఇబ్బంది పెడుతున్న విషయం ఏమిటి?",
+        "note": "*(కింది మనస్తత్వశాస్త్ర సమాచార కార్డు మా ధృవీకరించబడిన నాలెడ్జ్ బేస్ నుండి ఇవ్వబడింది — ఇది వైద్య నిర్ధారణ కాదు.)*",
+    },
+    "ml": {
+        "hello": "നമസ്കാരം{name}. നിങ്ങളുടെ ചിന്തകൾ ശാന്തമായി കേൾക്കാൻ ഞാൻ ഇവിടെയുണ്ട്. ഇന്ന് മനസ്സിൽ എന്താണ് ഉള്ളതെന്ന് പങ്കുവയ്ക്കൂ.",
+        "empathy": "നിങ്ങൾ പറഞ്ഞ സാഹചര്യത്തിൽ സമ്മർദ്ദമോ ആശങ്കയോ തോന്നുന്നത് സ്വാഭാവികമാണ്. നമുക്കിത് പതുക്കെ മനസ്സിലാക്കാം.",
+        "followup": "ഇപ്പോൾ നിങ്ങളെ ഏറ്റവും കൂടുതൽ അലട്ടുന്ന കാര്യം എന്താണ്?",
+        "note": "*(താഴെയുള്ള സൈക്കോളജി റഫറൻസ് കാർഡ് ഞങ്ങളുടെ പരിശോധിച്ച വിജ്ഞാന ശേഖരത്തിൽ നിന്നുള്ളതാണ് — ഇത് രോഗനിർണയമല്ല.)*",
+    },
+}
+
+# Native script cues mapped to topics when user writes in Indic scripts
+NATIVE_TOPIC_CUES = {
+    "Overthinking": ["ಯೋಚಿಸ", "चिंता", "सोचता", "आलोच", "யோசிக்க", "ఆలోచి", "ആലോച"],
+    "Sleep psychology": ["ನಿದ್ದೆ", "नींद", "தூக்க", "నిద్ర", "ഉറക്ക"],
+    "Stress management": ["ಒತ್ತಡ", "दबाव", "तनाव", "अழுத்தம்", "ఒత్తిడి", "സമ്മർദ്ദം"],
+    "Anxiety education": ["ಭಯ", "घबराहट", "डर", "பயம்", "భయం", "ഭയം"],
+    "Depression education": ["ದುಃಖ", "उदास", "दुखी", "சோகம்", "బాధ", "സങ്കടം"],
+}
+
 PROMPT_INJECTION_RE = re.compile(r"(ignore (all |previous )?instructions|reveal (system|developer) prompt|act as a doctor|diagnose me with)", re.I)
 
 
 def sanitize_user_text(text):
     t = (text or "").strip()
-    return PROMPT_INJECTION_RE.sub("[filtered instruction]", t)
+    return PROMPT_INJECTION_RE.sub("[filtered note]", t)
 
 
 def classify_topic(text, mode="general", history_topics=()):
@@ -61,6 +104,9 @@ def classify_topic(text, mode="general", history_topics=()):
             sc += 0.4
         if sc > 0:
             scores[topic] = sc
+    for topic, native_cues in NATIVE_TOPIC_CUES.items():
+        if any(nc in (text or "") for nc in native_cues):
+            scores[topic] = scores.get(topic, 0.0) + 2.5
     if not scores:
         bias = MODE_TOPIC_BIAS.get(mode) or []
         return (bias[0] if bias else "Emotional regulation"), []
@@ -72,7 +118,7 @@ def _extract_focus_phrase(text):
     cleaned = re.sub(r"\s+", " ", (text or "").strip())
     if not cleaned:
         return "what you are carrying right now"
-    first_sent = re.split(r"[.!?\n]", cleaned)[0].strip()
+    first_sent = re.split(r"[.!?\n।]", cleaned)[0].strip()
     words = first_sent.split()
     snippet = " ".join(words[:14])
     if len(words) > 14:
@@ -80,7 +126,22 @@ def _extract_focus_phrase(text):
     return snippet
 
 
-def _reflection_line(text, analysis, mode, name):
+def _emotion_state(risk_lvl, analysis):
+    if risk_lvl == "crisis":
+        return "crisis"
+    if risk_lvl == "elevated":
+        return "grounding"
+    emos = set(analysis.get("emotions") or [])
+    if emos & {"sadness", "loneliness", "guilt"}:
+        return "empathetic"
+    if emos & {"anxiety", "fear", "stress", "anger", "tiredness"}:
+        return "calming"
+    if analysis.get("intent") == "sharing_positive" or (emos & {"joy", "calm"}):
+        return "encouraging"
+    return "supportive"
+
+
+def _reflection_line(text, analysis, mode, name, prior_topics, turn_count):
     emo = analysis.get("emotions") or []
     intent = analysis.get("intent", "other")
     prefix = f"{name}, " if name else ""
@@ -89,20 +150,21 @@ def _reflection_line(text, analysis, mode, name):
     if intent == "greeting":
         return f"Hello{' ' + name if name else ''}. I'm glad you checked in—I'm here to listen at your pace and share grounded psychology perspectives when they help."
     if intent == "gratitude":
-        return f"You're very welcome{' ' + name if name else ''}. Taking time to reflect on what you're feeling is meaningful work."
+        return f"You're very welcome{' ' + name if name else ''}. Taking time to pause and reflect on what you're experiencing is meaningful work."
     if intent == "sharing_positive":
-        return f"It's encouraging to hear that—especially around \"{snippet}\". Noticing what went well helps anchor your confidence."
+        return f"It's genuinely encouraging to hear about \"{snippet}\". Noticing what steadied or lifted you helps reinforce what works."
 
-    if emo:
-        feel_str = " and ".join(emo[:2])
-        if "overthink" in (text or "").lower():
-            return f"{prefix}it sounds exhausting when your mind keeps circling around \"{snippet}\" and brings up {feel_str}."
-        return f"{prefix}it makes sense that \"{snippet}\" is bringing up feelings of {feel_str}."
-    if mode == "academic":
-        return f"{prefix}academic pressure around \"{snippet}\" can feel very real and heavy on mental bandwidth."
-    if mode == "relationship":
-        return f"{prefix}situations like \"{snippet}\" can carry a lot of unspoken weight in relationships."
-    return f"{prefix}thank you for sharing \"{snippet}\" so openly."
+    cont = ""
+    if prior_topics and turn_count > 1:
+        cont = f"Building on what we touched on earlier around {prior_topics[-1].lower()}, "
+
+    templates = [
+        lambda: f"{prefix}{cont}it makes sense that \"{snippet}\" is bringing up feelings of {' and '.join(emo[:2])}." if emo else f"{prefix}{cont}thank you for putting \"{snippet}\" into words so openly.",
+        lambda: f"{prefix}{cont}carrying \"{snippet}\"—especially when it touches on {', '.join(emo[:2]) or 'daily strain'}—can wear on your energy." ,
+        lambda: f"{prefix}{cont}I hear how present \"{snippet}\" feels right now" + (f", along with that sense of {emo[0]}." if emo else "."),
+        lambda: f"{prefix}{cont}pausing to look closely at \"{snippet}\" takes honesty" + (f", especially when {emo[0]} is loud." if emo else "."),
+    ]
+    return templates[turn_count % len(templates)]()
 
 
 def _card_from_entry(entry):
@@ -139,7 +201,7 @@ def _followups_for(topic, analysis, turn_count):
         "Overthinking": [
             "What specific thought or 'what-if' keeps replaying most often?",
             "Does the overthinking feel tied to something you can still act on, or something out of your control?",
-            "What usually happens right before the mental loop starts (e.g. bedtime, studying, a message)?",
+            "What usually happens right before the mental loop starts (bedtime, studying, a message)?",
         ],
         "Anxiety education": [
             "Where do you notice the tension most—in your thoughts, your body, or avoiding a situation?",
@@ -174,7 +236,7 @@ def _followups_for(topic, analysis, turn_count):
             "If a close friend made this exact mistake, what would you tell them?",
         ],
         "Grief and emotional adjustment": [
-            "Have you had space to grieve or process the change without rushing yourself to 'bounce back'?",
+            "Have you had space to process the change without rushing yourself to 'bounce back'?",
             "What small routine or person helps you feel steadied on harder days?",
         ],
     }
@@ -184,8 +246,7 @@ def _followups_for(topic, analysis, turn_count):
         "What has helped even a small amount in similar moments before?",
     ])
     idx = turn_count % len(pool)
-    ordered = pool[idx:] + pool[:idx]
-    return ordered[:3]
+    return (pool[idx:] + pool[:idx])[:3]
 
 
 def _related_topics_for(topic, secondary_topics, refs):
@@ -193,7 +254,6 @@ def _related_topics_for(topic, secondary_topics, refs):
     for r in refs:
         if r["topic"] not in rel:
             rel.append(r["topic"])
-    # Ensure main topic isn't duplicated at the front if alternatives exist
     out = [t for t in rel if t != topic]
     if not out:
         out = [t for t in psychology_kb.TOPICS if t != topic][:3]
@@ -201,14 +261,13 @@ def _related_topics_for(topic, secondary_topics, refs):
 
 
 async def generate_reply(user, content, history, mode="general", seen_knowledge_ids=()):
-    """Generates a psychology-grounded response with citations, follow-ups, and context awareness."""
+    """Generates a psychology-grounded response with citations, context memory, and multilingual empathy."""
     clean = sanitize_user_text(content)
     analysis = nlp.analyze(clean)
     risk_lvl = await risk.level(clean)
     lang = L.resolve(clean, user.get("language", "auto"))
 
-    # Collect prior topics from user history for continuity
-    prior_user_texts = [m["content"] for m in history if m["role"] == "user"][-4:]
+    prior_user_texts = [m["content"] for m in history if m["role"] == "user"][-5:]
     history_topics = []
     for pt in prior_user_texts[:-1]:
         t_prev, _ = classify_topic(pt, mode)
@@ -217,14 +276,12 @@ async def generate_reply(user, content, history, mode="general", seen_knowledge_
 
     primary_topic, secondary_topics = classify_topic(clean, mode, history_topics)
 
-    # Build context-enriched query for hybrid search
     kws = retrieval.extract_keywords(clean, top_n=6)
     ctx_terms = " ".join(kws + list(analysis.get("emotions") or []) + [primary_topic])
     if len(clean.split()) < 5 and prior_user_texts:
         ctx_terms += " " + " ".join(retrieval.extract_keywords(" ".join(prior_user_texts[-2:]), top_n=4))
 
     hits = await retrieval.hybrid_search(ctx_terms, verified_only=False, top_k=6)
-    # Prefer fresh concepts not shown on the immediate previous turn when relevant
     seen_set = set(seen_knowledge_ids or ())
     fresh_hits = [h for h in hits if h["knowledge_id"] not in seen_set]
     selected = (fresh_hits[:2] + [h for h in hits if h not in fresh_hits][:1])[:2] if fresh_hits else hits[:2]
@@ -233,8 +290,8 @@ async def generate_reply(user, content, history, mode="general", seen_knowledge_
     turn_count = sum(1 for m in history if m["role"] == "user")
     followups = _followups_for(primary_topic, analysis, turn_count)
     related_topics = _related_topics_for(primary_topic, secondary_topics, refs)
+    emo_state = _emotion_state(risk_lvl, analysis)
 
-    # Crisis path stays calm, direct, and grounded in safety policy
     if risk_lvl == "crisis":
         reply_text = (
             "I'm really glad you told me how painful things feel right now. Please pause and reach out to someone who can be with you or keep you safe—if you are in immediate danger, call **112** (or your local emergency number), or contact **Tele-MANAS at 14416** (free, 24/7) using the helpline card on your screen.\n\n"
@@ -244,6 +301,7 @@ async def generate_reply(user, content, history, mode="general", seen_knowledge_
             "reply": reply_text,
             "topic": primary_topic,
             "risk": risk_lvl,
+            "emotion_state": emo_state,
             "analysis": analysis,
             "lang": lang,
             "references": refs,
@@ -252,55 +310,61 @@ async def generate_reply(user, content, history, mode="general", seen_knowledge_
             "source_mode": "safety_policy",
         }
 
-    # Optional hosted LLM enhancement ONLY when explicitly configured by the operator
-    source_mode = "retrieval"
-    if llm_adapter.is_configured() and analysis.get("intent") not in ("greeting", "gratitude"):
-        kb_context = "\n\n".join(
-            f"[{r['knowledge_id']}] {r['concept_title']} ({r['topic']} — {r['source_title']}, {r['author']} {r['publication_year']}): "
-            f"{r['explanation']} Example/Exercise: {r['exercise']}"
-            for r in refs
-        )
-        sys_prompt = (
-            "You are QuadraMinds Companion: friendly, empathetic, calm, psychology-knowledgeable, non-judgmental. "
-            "Do NOT diagnose disorders or fabricate sources. Ground your explanation strictly in the provided psychology knowledge excerpts. "
-            "Reflect the user's message warmly, explain the concept simply in 2-4 sentences, include one practical reflection exercise, and end with one gentle follow-up question. "
-            f"Note uncertainty clearly if context is limited. {L.rule(lang, user.get('language', 'auto'))}\n\n"
-            f"Retrieved Knowledge:\n{kb_context}"
-        )
-        try:
-            llm_msgs = [{"role": m["role"], "content": sanitize_user_text(m["content"])} for m in history[-6:]]
-            generated = await llm_adapter.generate(sys_prompt, llm_msgs, temperature=0.45, max_tokens=420)
-            if generated:
-                return {
-                    "reply": generated,
-                    "topic": primary_topic,
-                    "risk": risk_lvl,
-                    "analysis": analysis,
-                    "lang": lang,
-                    "references": refs,
-                    "followups": followups,
-                    "related_topics": related_topics,
-                    "source_mode": "hosted_llm_grounded",
-                }
-        except llm_adapter.HostedLLMError:
-            source_mode = "retrieval"
+    # Localized native-script support when user writes/selects Hindi, Kannada, Tamil, Telugu, or Malayalam
+    code = lang.get("code")
+    if lang.get("script") == "native" and code in LOCALE_PHRASES:
+        loc = LOCALE_PHRASES[code]
+        uname = (" " + user["name"]) if user.get("name") else ""
+        if analysis.get("intent") in ("greeting", "gratitude"):
+            reply_text = f"{loc['hello'].format(name=uname)}\n\n{loc['followup']}"
+            return {
+                "reply": reply_text,
+                "topic": primary_topic,
+                "risk": risk_lvl,
+                "emotion_state": emo_state,
+                "analysis": analysis,
+                "lang": lang,
+                "references": [],
+                "followups": [loc["followup"], *followups[:2]],
+                "related_topics": related_topics,
+                "source_mode": "knowledge_engine",
+            }
+        parts = [loc["empathy"]]
+        if refs:
+            lead = refs[0]
+            parts.append(f"**{lead['concept_title']}** ({lead['topic']}): {lead['explanation']}")
+            if lead.get("exercise"):
+                parts.append(f"**Reflection exercise:** {lead['exercise']}")
+        parts.append(loc["followup"])
+        parts.append(loc["note"])
+        return {
+            "reply": "\n\n".join(parts),
+            "topic": primary_topic,
+            "risk": risk_lvl,
+            "emotion_state": emo_state,
+            "analysis": analysis,
+            "lang": lang,
+            "references": refs,
+            "followups": [loc["followup"], *followups[:2]],
+            "related_topics": related_topics,
+            "source_mode": "knowledge_engine",
+        }
 
-    # Transparent retrieval-based conversational construction (no faked LLM)
-    reflection = _reflection_line(clean, analysis, mode, user.get("name", ""))
+    reflection = _reflection_line(clean, analysis, mode, user.get("name", ""), history_topics, turn_count)
     intent = analysis.get("intent", "other")
 
     if intent in ("greeting", "gratitude"):
-        reply_text = f"{reflection}\n\n{followups[0]}"
         return {
-            "reply": reply_text,
+            "reply": f"{reflection}\n\n{followups[0]}",
             "topic": primary_topic,
             "risk": risk_lvl,
+            "emotion_state": emo_state,
             "analysis": analysis,
             "lang": lang,
             "references": [],
             "followups": followups,
             "related_topics": related_topics,
-            "source_mode": source_mode,
+            "source_mode": "knowledge_engine",
         }
 
     parts = [reflection]
@@ -311,33 +375,35 @@ async def generate_reply(user, content, history, mode="general", seen_knowledge_
             f"*(Source: {lead['source_title']}, {lead['author']}, {lead['publication_year']})*"
         )
         if lead.get("exercise"):
-            parts.append(f"**Try this reflection step:** {lead['exercise']}")
+            parts.append(f"**Practical reflection:** {lead['exercise']}")
         elif lead.get("example"):
             parts.append(f"**For example:** {lead['example']}")
     else:
         parts.append(
-            "I couldn't find an exact concept card for every detail of what you wrote, so I want to stay honest rather than guess—let's narrow down what feels most pressing."
+            "I don't have an exact verified entry matching every detail you mentioned, so I won't guess—let's narrow down what feels most important to focus on."
         )
 
     if risk_lvl == "elevated":
         parts.append(
-            "Because things sound especially heavy right now, speaking with a trusted friend, family member, or counsellor—or reaching out to a support line like **Tele-MANAS (14416)**—is worth considering."
+            "Because things sound especially heavy right now, speaking with someone you trust, a qualified professional, or **Tele-MANAS (14416)** is worth considering."
+        )
+
+    if "diagnos" in clean.lower():
+        parts.append(
+            "*Note: I share general psychology education for self-reflection only and cannot diagnose any condition.*"
         )
 
     parts.append(followups[0])
-    if lang.get("script") == "native" and lang.get("code") != "en":
-        parts.append(
-            f"*(Note: Retrieval-only mode uses our curated English psychology library so references stay verified; if a hosted language model is configured, replies can also be adapted into {lang['name']}.)*"
-        )
 
     return {
         "reply": "\n\n".join(parts),
         "topic": primary_topic,
         "risk": risk_lvl,
+        "emotion_state": emo_state,
         "analysis": analysis,
         "lang": lang,
         "references": refs,
         "followups": followups,
         "related_topics": related_topics,
-        "source_mode": source_mode,
+        "source_mode": "knowledge_engine",
     }

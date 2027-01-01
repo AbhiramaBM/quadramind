@@ -1,44 +1,62 @@
-import { api } from "../api.js";
-import { h, toast, dateText, empty } from "../ui.js";
+import { api } from "../api.js?v=5.1.0";
+import { h, toast, dateText, empty, icon } from "../ui.js?v=5.1.0";
 
-const size = (n) => (n > 1e9 ? (n / 1e9).toFixed(1) + " GB" : n > 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1e3)) + " KB");
+const mb = (b) => b == null ? "—" : (b / (1024 * 1024)).toFixed(1) + " MB";
+const gb = (b) => b == null ? "—" : (b / (1024 * 1024 * 1024)).toFixed(1) + " GB";
 
 export async function healthView(view) {
   const d = await api("/api/admin/diagnostics");
-  const dot = (ok) => h("span", { class: "dot " + (ok ? "ok" : "bad"), "aria-hidden": "true" });
-  const row = (k, v) => [h("dt", {}, k), h("dd", {}, v)];
+  const rows = d.database?.rows || {};
+  const eng = d.engine || { mode: "knowledge_engine", external_ai: false, local_llm: false };
+  const backups = d.backups || [];
+  const errs = d.errors || [];
 
   view.append(
-    h("div", { class: "hero" }, h("h1", {}, "System Health & Administration"), h("p", { class: "muted" }, "Administrator diagnostics only. Never displays anyone's chats, journal, or reports.")),
-    h("div", { class: "stack lg" },
-      h("div", { class: "grid2" },
-        h("div", { class: "card stack" }, h("h3", {}, "Services"), h("dl", { class: "kv" },
-          ...row("Backend", h("span", {}, dot(true), `running, version ${d.backend.version}`)),
-          ...row("Database", h("span", {}, dot(d.database.ok), d.database.ok ? `healthy, ${size(d.database.size)}` : "problem: " + d.database.detail)),
-          ...row("Psychology KB", h("span", {}, dot(d.knowledge_base.entries > 0), `${d.knowledge_base.entries} entries (${d.knowledge_base.verified_entries} verified) across ${d.knowledge_base.topics} topics`)),
-          ...row("Response Engine", h("span", {}, dot(true), d.llm.configured ? `Hosted adapter (${d.llm.provider}: ${d.llm.model})` : "Retrieval-only mode (BM25 + TF-IDF)")),
-          ...row("Email / Recovery", h("span", {}, dot(d.mail.mode === "dev_outbox" || d.mail.smtp_configured), d.mail.mode === "dev_outbox" ? "Local dev outbox (QM_MAIL_MODE=dev_outbox)" : (d.mail.smtp_configured ? "SMTP configured" : "SMTP missing host"))),
-          ...row("Speech to text", h("span", {}, dot(d.speech.local_stt), d.speech.local_stt ? `local faster-whisper (${d.speech.whisper_model})` : "not installed (browser fallback)")))),
-        h("div", { class: "card stack" }, h("h3", {}, "Storage & Row Counts"), h("dl", { class: "kv" },
-          ...row("Data folder", size(d.storage.data_folder)),
-          ...row("Free disk space", size(d.storage.disk_free)),
-          ...Object.entries(d.database.rows).flatMap(([k, v]) => row(k, String(v)))),
-          h("p", { class: "tiny muted" }, "Row counts only."))),
-      h("div", { class: "card stack" },
-        h("div", { class: "row sp wrap" },
-          h("h3", {}, "Psychology Knowledge Management"),
-          h("a", { class: "btn primary sm", href: "#/knowledge" }, "Manage Knowledge Base")),
-        h("p", { class: "small muted" }, `${d.knowledge_base.sources} tracked sources in registry. Add, edit, bulk-import, or verify citations from the Psychology KB page.`)),
-      h("div", { class: "card stack" },
-        h("div", { class: "row sp wrap" },
-          h("h3", {}, "Backups"),
-          h("button", { class: "btn", type: "button", onclick: async () => { await api("/api/admin/backup", { method: "POST" }); toast("Backup created."); location.reload(); } }, "Back up now")),
-        h("p", { class: "small muted" }, "Automatic daily backups keep the last 10 copies in data/backups. Restore via scripts/restore_backup.py."),
-        d.backups.length ? h("div", { class: "list" }, d.backups.map((b) => h("div", { class: "item" }, h("span", { class: "grow" }, b.name), h("span", { class: "muted small" }, `${size(b.size)} · ${dateText(b.created)}`)))) : empty("No backups yet.")),
-      h("div", { class: "card stack" },
-        h("div", { class: "row sp wrap" },
-          h("h3", {}, "Recent application errors"),
-          d.errors.length ? h("button", { class: "btn ghost sm", type: "button", onclick: async () => { await api("/api/admin/errors", { method: "DELETE" }); location.reload(); } }, "Clear") : null),
-        d.errors.length ? h("div", { class: "list" }, d.errors.map((e) => h("div", { class: "item" }, h("span", { class: "tag" }, e.kind), h("span", { class: "grow small" }, e.where_ + (e.note ? ": " + e.note : "")), h("span", { class: "muted small" }, dateText(e.ts))))) : empty("No errors recorded."),
-        h("p", { class: "tiny muted" }, "Only the error type and route are stored, never user content."))));
+    h("section", { class: "neural-hero anim-item" },
+      h("div", { class: "stack", style: { gap: "8px", maxWidth: "60ch" } },
+        h("span", { class: "tag ok" }, `Backend v${d.backend?.version || "5.0"} · Operational`),
+        h("h1", {}, "System Diagnostics & Telemetry"),
+        h("p", { class: "muted" }, "Real-time inspection of SQLite integrity, Knowledge Engine corpus, speech pipeline, mailer configuration, and error logs.")),
+      h("div", { class: "row wrap" },
+        h("button", {
+          class: "btn primary", type: "button",
+          onclick: async () => { const r = await api("/api/admin/backup", { method: "POST" }); toast(`Backup created: ${r.name}`); location.reload(); },
+        }, icon("download", 16), "Create SQLite Backup"))),
+    h("div", { class: "bento" },
+      h("div", { class: "glass span-6 stack anim-item" },
+        h("div", { class: "row sp" }, h("h3", {}, "Knowledge Engine"), h("span", { class: "tag ok" }, eng.mode)),
+        h("div", { class: "kv" },
+          h("span", {}, "External Paid AI"), h("b", {}, eng.external_ai ? "Enabled" : "Disabled (0 external keys)"),
+          h("span", {}, "Local LLM Models"), h("b", {}, eng.local_llm ? "Enabled" : "Removed cleanly"),
+          h("span", {}, "Knowledge Entries"), h("b", {}, `${d.knowledge_base.entries} (${d.knowledge_base.verified_entries} verified)`),
+          h("span", {}, "Covered Topics"), h("b", {}, `${d.knowledge_base.topics} topics · ${d.knowledge_base.sources} sources`))),
+
+      h("div", { class: "glass soft span-6 stack anim-item" },
+        h("div", { class: "row sp" }, h("h3", {}, "SQLite & Storage"), h("span", { class: `tag ${d.database.ok ? "ok" : "danger"}` }, d.database.ok ? "Integrity OK" : "Check Failed")),
+        h("div", { class: "kv" },
+          h("span", {}, "DB Size / Free Disk"), h("b", {}, `${mb(d.database.size)} · ${gb(d.storage?.disk_free)} free`),
+          h("span", {}, "Users / Reports"), h("b", {}, `${rows.users || 0} users · ${rows.reports || 0} reports`),
+          h("span", {}, "Chats / Messages"), h("b", {}, `${rows.chats || 0} chats · ${rows.messages || 0} messages`),
+          h("span", {}, "Moods / Journal"), h("b", {}, `${rows.moods || 0} check-ins · ${rows.journal || 0} entries`))),
+
+      h("div", { class: "glass span-6 stack anim-item" },
+        h("h3", {}, "Subsystems & Speech"),
+        h("div", { class: "kv" },
+          h("span", {}, "Speech-to-Text"), h("b", {}, d.speech?.local_stt ? `faster-whisper (${d.speech.whisper_model})` : "Browser Speech API fallback"),
+          h("span", {}, "Password Recovery Mail"), h("b", {}, `${d.mail?.mode || "dev_outbox"} (configured: ${d.mail?.configured ? "yes" : "local dev"})`),
+          h("span", {}, "Data Folder Footprint"), h("b", {}, mb(d.storage?.data_folder)))),
+
+      h("div", { class: "glass span-6 stack anim-item" },
+        h("h3", {}, "Database Backups"),
+        backups.length ? h("div", { class: "list" }, backups.map((b) =>
+          h("div", { class: "item" }, h("b", {}, b.name), h("span", { class: "small muted" }, `${mb(b.size)} · ${dateText(b.modified)}`))))
+          : empty("No backups created yet.")),
+
+      h("div", { class: "glass span-12 stack anim-item" },
+        h("div", { class: "row sp" },
+          h("h3", {}, `Recorded Server Errors (${errs.length})`),
+          errs.length ? h("button", { class: "btn ghost sm danger", type: "button", onclick: async () => { await api("/api/admin/errors", { method: "DELETE" }); toast("Cleared error log."); location.reload(); } }, "Clear Errors") : null),
+        errs.length ? h("div", { class: "log" }, errs.map((e) =>
+          h("div", {}, `${dateText(e.ts)} [${e.where_}] ${e.kind}: ${e.note}`)))
+          : empty("Zero recorded errors."))));
 }

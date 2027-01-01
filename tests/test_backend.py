@@ -109,7 +109,7 @@ def test_companion_overthinking_retrieval_and_attribution(user):
     done = ev[-1]
     assert done["type"] == "done"
     assert done["topic"] == "Overthinking"
-    assert done["source_mode"] == "retrieval"
+    assert done["source_mode"] == "knowledge_engine"
     assert done["references"] and done["references"][0]["verified"]
     assert done["references"][0]["author"] and done["references"][0]["source_title"]
     assert done["followups"] and done["related_topics"]
@@ -295,8 +295,41 @@ def test_voice_endpoints(user, monkeypatch):
 
 def test_status_and_health(client):
     h = client.get("/api/health").json()
-    assert h["ok"] is True and h["mode"] == "retrieval_only"
+    assert h["ok"] is True and h["mode"] == "knowledge_engine"
     assert client.get("/api/status").status_code == 401
     register(client)
     s = client.get("/api/status").json()
     assert s["knowledge"]["ready"] and s["knowledge"]["entries"] >= 40 and s["knowledge"]["topics"] == 20
+    assert s["engine"]["mode"] == "knowledge_engine"
+    assert s["engine"]["external_ai"] is False and s["engine"]["local_llm"] is False
+
+
+def _sse_done(resp):
+    ev = [json.loads(line[6:]) for line in resp.text.split("\n\n") if line.startswith("data: ")]
+    text = "".join(e["t"] for e in ev if e["type"] == "token")
+    return text, ev[-1]
+
+
+def test_companion_feedback_history_and_profile(client):
+    register(client)
+    t = client.post("/api/companion/threads").json()
+    client.patch(f"/api/companion/threads/{t['id']}", json={"title": "Rumination Check"})
+    text, done = _sse_done(client.post(f"/api/companion/threads/{t['id']}/messages", json={"content": "I keep overthinking everything late at night."}))
+    assert done["type"] == "done" and done["source_mode"] == "knowledge_engine"
+    assert done["topic"] in ("Overthinking", "Cognitive distortions", "Cognitive psychology", "Anxiety education", "Sleep psychology")
+    assert done["emotion_state"]
+    assert text
+    fb = client.post(f"/api/companion/messages/{done['id']}/feedback", json={"feedback": 1}).json()
+    assert fb["ok"] is True and fb["feedback"] == 1
+    hist = client.get("/api/companion/history?q=Rumination").json()
+    assert any(x["id"] == t["id"] and x["message_count"] >= 2 for x in hist["items"])
+    prof = client.get("/api/account/profile").json()
+    assert prof["stats"]["chats"] >= 1 and prof["stats"]["messages"] >= 1
+
+
+def test_multilingual_companion_response(client):
+    register(client)
+    t = client.post("/api/companion/threads").json()
+    text, done = _sse_done(client.post(f"/api/companion/threads/{t['id']}/messages", json={"content": "मुझे बहुत तनाव और चिंता महसूस हो रही है"}))
+    assert done["language"] == "hi"
+    assert any("\u0900" <= ch <= "\u097f" for ch in text)

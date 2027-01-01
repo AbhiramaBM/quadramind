@@ -17,7 +17,6 @@ router = APIRouter(prefix="/api/companion")
 WINDOW = 16
 MODES = ["general", "stress", "anxiety", "relationship", "motivation", "academic", "reflection"]
 
-# chats live here, in memory only, when the user has switched "save chats" off
 TEMP = {}
 _tids = count(1)
 _mids = count(1)
@@ -36,6 +35,10 @@ class ThreadPatch(BaseModel):
     mode: str | None = None
 
 
+class FeedbackIn(BaseModel):
+    feedback: int = Field(ge=-1, le=1)
+
+
 def _check_mode(m):
     if m not in MODES:
         raise HTTPException(400, "Unknown conversation mode.")
@@ -46,7 +49,6 @@ def _temp(uid):
 
 
 def _owned(u, tid):
-    """Returns (thread dict, is_temp)."""
     if tid < 0:
         t = _temp(u["id"]).get(tid)
         if not t:
@@ -64,8 +66,7 @@ def _esc(q):
 
 def _jloads(raw, default):
     try:
-        v = json.loads(raw or "")
-        return v
+        return json.loads(raw or "")
     except Exception:
         return default
 
@@ -79,7 +80,9 @@ def _format_msg(m):
         "topic": m.get("topic", ""),
         "references": _jloads(m.get("references_json"), []),
         "followups": _jloads(m.get("followups_json"), []),
-        "source_mode": m.get("source_mode", "retrieval"),
+        "source_mode": m.get("source_mode", "knowledge_engine"),
+        "feedback": m.get("feedback", 0),
+        "emotion_state": m.get("emotion_state", ""),
     }
 
 
@@ -89,17 +92,40 @@ def threads(q: str = "", limit: int = Query(30, ge=1, le=100), offset: int = Que
     if q:
         like = f"%{_esc(q)}%"
         rows = db.many(
-            "select id, title, mode, updated from threads t where user_id=? and (title like ? escape '\\' or exists "
+            "select id, title, mode, created, updated from threads t where user_id=? and (title like ? escape '\\' or exists "
             "(select 1 from messages m where m.thread_id=t.id and m.content like ? escape '\\')) order by updated desc limit ? offset ?",
             (u["id"], like, like, limit, offset),
         )
     else:
-        rows = db.many("select id, title, mode, updated from threads where user_id=? order by updated desc limit ? offset ?", (u["id"], limit, offset))
+        rows = db.many("select id, title, mode, created, updated from threads where user_id=? order by updated desc limit ? offset ?", (u["id"], limit, offset))
     tmp = []
     for k, v in _temp(u["id"]).items():
         if not q or q.lower() in v["title"].lower() or any(q.lower() in m["content"].lower() for m in v["messages"]):
-            tmp.append({"id": k, "title": v["title"], "mode": v["mode"], "updated": v["updated"], "temporary": True})
+            tmp.append({"id": k, "title": v["title"], "mode": v["mode"], "created": v["updated"], "updated": v["updated"], "temporary": True})
     return sorted(rows + tmp, key=lambda r: -r["updated"])
+
+
+@router.get("/history")
+def conversation_history(q: str = "", mode: str = "", u=Depends(current_user)):
+    """Enriched conversation history list for the Conversation History view."""
+    list_rows = threads(q=q, limit=100, offset=0, u=u)
+    if mode:
+        list_rows = [r for r in list_rows if r["mode"] == mode]
+    out = []
+    for r in list_rows:
+        tid = r["id"]
+        if r.get("temporary"):
+            msgs = _temp(u["id"]).get(tid, {}).get("messages", [])
+            cnt = len(msgs)
+            last_topic = next((m.get("topic", "") for m in reversed(msgs) if m.get("topic")), "")
+            preview = msgs[-1]["content"][:120] if msgs else ""
+        else:
+            cnt = db.one("select count(*) n from messages where thread_id=?", (tid,))["n"]
+            last_bot = db.one("select topic, content from messages where thread_id=? and role='assistant' order by id desc limit 1", (tid,))
+            last_topic = last_bot["topic"] if last_bot else ""
+            preview = last_bot["content"][:120] if last_bot else ""
+        out.append({**r, "message_count": cnt, "last_topic": last_topic, "preview": preview})
+    return {"items": out}
 
 
 @router.post("/threads")
@@ -140,22 +166,34 @@ def messages(tid: int, before: int = 0, limit: int = Query(40, ge=1, le=100), u=
         more = len(rows) > limit
         rows = rows[-limit:]
     else:
+        cols = "id, role, content, created, topic, references_json, followups_json, source_mode, feedback, emotion_state"
         if before:
-            rows = db.many(
-                "select id, role, content, created, topic, references_json, followups_json, source_mode "
-                "from messages where thread_id=? and id<? order by id desc limit ?",
-                (tid, before, limit + 1),
-            )
+            rows = db.many(f"select {cols} from messages where thread_id=? and id<? order by id desc limit ?", (tid, before, limit + 1))
         else:
-            rows = db.many(
-                "select id, role, content, created, topic, references_json, followups_json, source_mode "
-                "from messages where thread_id=? order by id desc limit ?",
-                (tid, limit + 1),
-            )
+            rows = db.many(f"select {cols} from messages where thread_id=? order by id desc limit ?", (tid, limit + 1))
         more = len(rows) > limit
         rows = list(reversed(rows[:limit]))
     out = [_format_msg(m) for m in rows]
     return {"thread": {"id": tid, "title": t["title"], "mode": t["mode"], "temporary": tmp}, "messages": out, "has_more": more}
+
+
+@router.post("/messages/{mid}/feedback")
+def set_feedback(mid: int, p: FeedbackIn, u=Depends(current_user)):
+    if mid > 0:
+        row = db.one(
+            "select m.id from messages m join threads t on t.id=m.thread_id where m.id=? and t.user_id=?",
+            (mid, u["id"]),
+        )
+        if not row:
+            raise HTTPException(404, "Message not found.")
+        db.run("update messages set feedback=? where id=?", (p.feedback, mid))
+        return {"ok": True, "feedback": p.feedback}
+    for t in _temp(u["id"]).values():
+        for m in t["messages"]:
+            if m["id"] == mid:
+                m["feedback"] = p.feedback
+                return {"ok": True, "feedback": p.feedback}
+    raise HTTPException(404, "Message not found.")
 
 
 @router.post("/threads/{tid}/clear")
@@ -187,13 +225,11 @@ def patterns(u=Depends(current_user)):
     )
     out = nlp.patterns(rows)
     out["note"] = (
-        "Counted from words in your own saved messages with a simple word list. It is a rough guide to what comes up, "
-        "not a measure of how you are, and it only covers English and some romanized Hindi and Kannada."
+        "Counted from words in your own saved messages with a local word list. It is a rough guide to what comes up, "
+        "not a measure of clinical state."
     )
     return out
 
-
-# ---------- storage helpers ----------
 
 def _history(t, tmp, tid):
     if tmp:
@@ -203,13 +239,7 @@ def _history(t, tmp, tid):
         "select id, role, content, references_json from messages where thread_id=? order by id desc limit ?",
         (tid, WINDOW),
     )))
-    older = []
-    if len(recent) == WINDOW:
-        older = db.many(
-            "select content, emotion from messages where thread_id=? and role='user' and id<? order by id desc limit 60",
-            (tid, recent[0]["id"]),
-        )
-    return recent, older
+    return recent, []
 
 
 def _add(t, tmp, tid, role, content, a=None, meta=None):
@@ -219,7 +249,8 @@ def _add(t, tmp, tid, role, content, a=None, meta=None):
     refs_json = db.dumps(meta.get("references") or [])
     fups_json = db.dumps(meta.get("followups") or [])
     topic = meta.get("topic", "")
-    source_mode = meta.get("source_mode", "retrieval")
+    source_mode = meta.get("source_mode", "knowledge_engine")
+    emo_state = meta.get("emotion_state", "")
     if tmp:
         m = {
             "id": next(_mids),
@@ -230,15 +261,17 @@ def _add(t, tmp, tid, role, content, a=None, meta=None):
             "references_json": refs_json,
             "followups_json": fups_json,
             "source_mode": source_mode,
+            "feedback": 0,
+            "emotion_state": emo_state,
         }
         t["messages"].append(m)
         t["updated"] = now
         return m["id"], now
     mid = db.run(
-        "insert into messages (thread_id, role, content, created, emotion, sentiment, intent, topic, references_json, followups_json, source_mode) "
-        "values (?,?,?,?,?,?,?,?,?,?,?)",
+        "insert into messages (thread_id, role, content, created, emotion, sentiment, intent, topic, references_json, followups_json, source_mode, feedback, emotion_state) "
+        "values (?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (tid, role, content, now, ",".join(a.get("emotions", [])), a.get("sentiment"), a.get("intent", ""),
-         topic, refs_json, fups_json, source_mode),
+         topic, refs_json, fups_json, source_mode, 0, emo_state),
     )
     db.run("update threads set updated=? where id=?", (now, tid))
     return mid, now
@@ -282,7 +315,6 @@ def _stream_reply(u, tid, t, tmp, content, user_mid, replace_mid=None):
             yield _sse({"type": "risk", "banner": safety.banner(result["risk"])})
 
         reply_text = result["reply"]
-        # Stream smoothly in small word groups so the typing experience feels natural
         chunks = reply_text.split(" ")
         buf = []
         for idx, word in enumerate(chunks):
@@ -299,6 +331,7 @@ def _stream_reply(u, tid, t, tmp, content, user_mid, replace_mid=None):
                 "references": result["references"],
                 "followups": result["followups"],
                 "source_mode": result["source_mode"],
+                "emotion_state": result["emotion_state"],
             },
         )
         if replace_mid is not None:
@@ -315,6 +348,7 @@ def _stream_reply(u, tid, t, tmp, content, user_mid, replace_mid=None):
             "id": bot_mid,
             "created": bot_ts,
             "topic": result["topic"],
+            "emotion_state": result["emotion_state"],
             "language": result["lang"]["code"],
             "emotions": result["analysis"]["emotions"],
             "references": result["references"],

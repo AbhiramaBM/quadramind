@@ -1,5 +1,5 @@
-import { h, icon, toast } from "./ui.js";
-import { api } from "./api.js";
+import { h, icon, toast } from "./ui.js?v=5.1.0";
+import { api } from "./api.js?v=5.1.0";
 
 const LOCALE = { en: "en-IN", hi: "hi-IN", kn: "kn-IN", ta: "ta-IN", te: "te-IN", ml: "ml-IN" };
 const RANGES = [[0x0900, 0x097f, "hi"], [0x0b80, 0x0bff, "ta"], [0x0c00, 0x0c7f, "te"], [0x0c80, 0x0cff, "kn"], [0x0d00, 0x0d7f, "ml"]];

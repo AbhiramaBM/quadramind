@@ -1,6 +1,6 @@
-import { api } from "../api.js";
-import { h, toast, today, barChart, lineChart, MOOD_LABELS, empty } from "../ui.js";
-import { app, setUser } from "../app.js";
+import { api } from "../api.js?v=5.1.0";
+import { h, toast, today, barChart, lineChart, MOOD_LABELS, empty, icon } from "../ui.js?v=5.1.0";
+import { app, setUser } from "../app.js?v=5.1.0";
 
 const TAGS = ["work", "study", "family", "friends", "health", "sleep", "money", "alone", "tired", "calm"];
 const HABITS = ["exercise", "hydration", "breaks", "sunlight", "reading", "journaling", "breathing", "social"];
@@ -11,12 +11,13 @@ export async function moodView(view) {
   const [rows, ins] = await Promise.all([api("/api/mood?days=800"), api("/api/mood/insights")]);
   const byDay = Object.fromEntries(rows.map((r) => [r.day, r]));
   let sel = today();
-  let cursor = new Date(); cursor.setDate(1);
+  let cursor = new Date();
+  cursor.setDate(1);
   let range = 30;
 
-  const formBox = h("div", { class: "card stack" });
-  const calBox = h("div", { class: "card stack" });
-  const histBox = h("div", { class: "stack lg" });
+  const formBox = h("div", { class: "glass span-7 stack anim-item" });
+  const calBox = h("div", { class: "glass soft span-5 stack anim-item" });
+  const histBox = h("div", { class: "span-12 bento anim-item" });
 
   function scale(label, key, st, hint) {
     const row = h("div", { class: "moods", role: "radiogroup", "aria-label": label }, MOOD_LABELS.map((f, i) =>
@@ -24,10 +25,15 @@ export async function moodView(view) {
         type: "button", role: "radio", "aria-checked": String(st[key] === i + 1), class: st[key] === i + 1 ? "on" : "", title: f,
         onclick: () => {
           st[key] = st[key] === i + 1 && key !== "mood" ? 0 : i + 1;
-          row.querySelectorAll("button").forEach((b, j) => { b.classList.toggle("on", st[key] === j + 1); b.setAttribute("aria-checked", String(st[key] === j + 1)); });
+          row.querySelectorAll("button").forEach((b, j) => {
+            b.classList.toggle("on", st[key] === j + 1);
+            b.setAttribute("aria-checked", String(st[key] === j + 1));
+          });
         },
       }, h("b", {}, String(i + 1)), h("span", { class: "tiny" }, f))));
-    return h("div", { class: "stack", style: { gap: "6px" } }, h("b", {}, label, hint ? h("span", { class: "muted small", style: { fontWeight: 400 } }, " " + hint) : null), row);
+    return h("div", { class: "stack", style: { gap: "6px" } },
+      h("b", { class: "small" }, label, hint ? h("span", { class: "muted", style: { fontWeight: 400 } }, " " + hint) : null),
+      row);
   }
 
   function drawForm() {
@@ -42,16 +48,18 @@ export async function moodView(view) {
       habits: new Set(e ? (e.habits || []) : []),
     };
     const sleepHrs = h("input", { class: "input", type: "number", min: 0, max: 24, step: 0.5, placeholder: "e.g. 7.5", value: e && e.sleep_hours != null ? e.sleep_hours : "", style: { width: "130px" } });
-    const note = h("textarea", { class: "input", rows: 3, maxlength: 500, placeholder: "Anything you want to remember about this day? (optional)" });
+    const note = h("textarea", { class: "input", rows: 3, maxlength: 500, placeholder: "Capture thoughts, triggers, or wins for this day (optional)" });
     note.value = e ? e.note : "";
     const label = sel === today() ? "Today" : new Date(sel + "T00:00").toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 
     formBox.replaceChildren(
-      h("h3", {}, e ? `${label}: update check-in` : `${label}: how are you feeling?`),
-      scale("Mood", "mood", st),
+      h("div", { class: "row sp wrap" },
+        h("div", { class: "row" }, icon("heart", 18), h("h3", {}, e ? `${label} — Update Check-In` : `${label} — Daily Check-In`)),
+        h("span", { class: "tag gen" }, sel)),
+      scale("Mood score", "mood", st),
       scale("Emotional intensity", "intensity", st, "(optional)"),
       scale("Energy", "energy", st, "(optional)"),
-      scale("Stress level", "stress", st, "(1 = low, 5 = very high, optional)"),
+      scale("Stress level", "stress", st, "(1 = calm, 5 = overwhelmed)"),
       h("label", { class: "row wrap small" }, h("b", {}, "Hours slept last night:"), sleepHrs),
       h("div", { class: "stack", style: { gap: "6px" } },
         h("b", { class: "small" }, "Context tags"),
@@ -81,12 +89,20 @@ export async function moodView(view) {
                   habits: [...st.habits], tags: [...st.tags], note: note.value,
                 },
               });
-              toast("Saved.");
+              toast("Check-in saved.");
               location.reload();
             } catch (x) { toast(x.message); }
           },
         }, "Save check-in"),
-        e ? h("button", { class: "btn ghost danger", type: "button", onclick: async () => { if (confirm("Remove this check-in?")) { await api("/api/mood/" + sel, { method: "DELETE" }); location.reload(); } } }, "Remove") : null));
+        e ? h("button", {
+          class: "btn ghost danger", type: "button",
+          onclick: async () => {
+            if (confirm("Remove this check-in?")) {
+              await api("/api/mood/" + sel, { method: "DELETE" });
+              location.reload();
+            }
+          },
+        }, "Remove") : null));
   }
 
   function drawCal() {
@@ -110,49 +126,87 @@ export async function moodView(view) {
         h("h3", {}, monthName),
         h("button", { class: "btn ghost sm", type: "button", "aria-label": "Next month", onclick: () => { cursor.setMonth(cursor.getMonth() + 1); drawCal(); } }, "›")),
       h("div", { class: "cal" }, ["M", "T", "W", "T", "F", "S", "S"].map((x) => h("div", { class: "dow" }, x)), cells),
-      h("div", { class: "legend" }, MOOD_LABELS.map((l, i) => h("span", {}, h("i", { class: "m" + (i + 1), style: { background: ["#f3c7d1", "#f6dcc9", "#efe9c4", "#cfe9d9", "#b4e0cc"][i] } }), l))));
+      h("div", { class: "row wrap tiny muted" }, MOOD_LABELS.map((l, i) =>
+        h("span", { class: "row", style: { gap: "5px" } },
+          h("span", { style: { width: "10px", height: "10px", borderRadius: "4px", display: "inline-block", background: ["#fb7185", "#f59e0b", "#38bdf8", "#8b7cff", "#10b981"][i] } }), l))),
+      h("a", { class: "btn ghost sm", href: "#/analytics" }, icon("chart", 15), "Open Full Analytics"));
   }
 
   function drawHistory() {
-    const since = new Date(); since.setDate(since.getDate() - range);
+    const since = new Date();
+    since.setDate(since.getDate() - range);
     const sub = rows.filter((r) => new Date(r.day + "T00:00") >= since);
-    const rangeBtns = h("div", { class: "pills" }, [[7, "Week"], [30, "Month"], [90, "3 months"]].map(([n, l]) => h("button", { type: "button", class: "chip" + (range === n ? " on" : ""), onclick: () => { range = n; drawHistory(); } }, l)));
+    const rangeBtns = h("div", { class: "pills" }, [[7, "7d"], [30, "30d"], [90, "90d"]].map(([n, l]) =>
+      h("button", { type: "button", class: "chip" + (range === n ? " on" : ""), onclick: () => { range = n; drawHistory(); } }, l)));
     const dist = ins.distribution.map((x, i) => ({ label: MOOD_LABELS[i], value: x.count }));
+
     histBox.replaceChildren(
-      h("div", { class: "card stack" }, h("div", { class: "row sp wrap" }, h("h3", {}, "Mood history"), rangeBtns),
-        sub.length > 1 ? lineChart(sub.map((r) => r.day.slice(5)), [{ name: "Mood (1 to 5)", color: "#7464e8", values: sub.map((r) => r.mood) }], { title: "Mood history", max: 5 }) : empty("Two or more check-ins in this period will draw a line here.")),
-      h("div", { class: "grid2" },
-        h("div", { class: "card stack" }, h("h3", {}, "Mood distribution"), ins.count ? barChart(dist, { title: "Mood distribution, last 90 days" }) : empty("Appears after your first check-in."), ins.count ? h("p", { class: "tiny muted" }, `Last 90 days, ${ins.count} check-ins, average ${ins.average} out of 5.`) : null),
-        h("div", { class: "card stack" }, h("h3", {}, "Patterns in your check-ins"), patterns(ins))));
+      h("div", { class: "glass span-12 stack" },
+        h("div", { class: "row sp wrap" }, h("h3", {}, "Mood & Stress Trajectory"), rangeBtns),
+        sub.length > 1 ? lineChart(sub.map((r) => r.day.slice(5)), [
+          { name: "Mood (1–5)", color: "#8b7cff", values: sub.map((r) => r.mood) },
+          { name: "Stress (1–5)", color: "#fb7185", values: sub.map((r) => r.stress || null) },
+        ], { title: "Mood history", max: 5 }) : empty("Log two or more check-ins in this window to visualize trends.")),
+      h("div", { class: "glass span-6 stack" },
+        h("h3", {}, "90-Day Mood Distribution"),
+        ins.count ? barChart(dist, { title: "Mood distribution" }) : empty("Appears after your first check-in."),
+        ins.count ? h("p", { class: "tiny muted" }, `${ins.count} check-ins in the last 90 days · Average mood ${ins.average}/5.`) : null),
+      h("div", { class: "glass soft span-6 stack" },
+        h("h3", {}, "Recorded Patterns"),
+        patterns(ins)));
   }
 
   const rem = h("input", { class: "input", type: "time", value: app.user.reminder_time || "", "aria-label": "Daily reminder time", style: { width: "auto" } });
-  const reminder = h("div", { class: "card stack" }, h("h3", {}, "Daily reminder"),
-    h("p", { class: "small muted" }, "A gentle reminder appears while QuadraMinds is open in your browser."),
-    h("div", { class: "row wrap" }, rem,
-      h("button", { class: "btn", type: "button", onclick: async () => { try { setUser(await api("/api/account", { method: "PUT", body: { reminder_time: rem.value } })); toast(rem.value ? "Reminder set." : "Reminder turned off."); } catch (x) { toast(x.message); } } }, "Save"),
-      "Notification" in window && Notification.permission === "default" ? h("button", { class: "btn ghost", type: "button", onclick: async () => { const r = await Notification.requestPermission(); toast(r === "granted" ? "Browser notifications allowed." : "Browser notifications stay off."); } }, "Allow browser notifications") : null));
+  const reminder = h("div", { class: "glass span-12 stack anim-item" },
+    h("div", { class: "row sp wrap" },
+      h("div", { class: "stack", style: { gap: "4px" } },
+        h("h3", {}, "Daily Reminder Cadence"),
+        h("p", { class: "small muted" }, "Shows an in-app nudge whenever QuadraMinds is open.")),
+      h("div", { class: "row wrap" }, rem,
+        h("button", {
+          class: "btn sm", type: "button",
+          onclick: async () => {
+            try {
+              setUser(await api("/api/account", { method: "PUT", body: { reminder_time: rem.value } }));
+              toast(rem.value ? "Reminder saved." : "Reminder disabled.");
+            } catch (x) { toast(x.message); }
+          },
+        }, "Save"),
+        "Notification" in window && Notification.permission === "default" ? h("button", {
+          class: "btn ghost sm", type: "button",
+          onclick: async () => { const r = await Notification.requestPermission(); toast(r === "granted" ? "Browser notifications allowed." : "Notifications kept off."); },
+        }, "Browser Alerts") : null)));
 
   view.append(
-    h("div", { class: "hero" }, h("h1", {}, "Mood & Wellness Tracker"), h("p", { class: "muted" }, "Track daily mood, emotional intensity, sleep hours, stress, and positive habits.")),
-    h("div", { class: "stack lg" }, h("div", { class: "grid2" }, formBox, calBox), histBox, reminder));
-  drawForm(); drawCal(); drawHistory();
+    h("section", { class: "neural-hero anim-item" },
+      h("div", { class: "stack", style: { gap: "8px", maxWidth: "60ch" } },
+        h("span", { class: "tag" }, "Emotional Telemetry"),
+        h("h1", {}, "Mood, Sleep & Habit Check-In"),
+        h("p", { class: "muted" }, "Log your mood, emotional intensity, stress load, sleep duration, and daily habits. All graphs read strictly from your SQLite records.")),
+      h("div", { class: "row wrap" },
+        h("div", { class: "stat" }, h("span", { class: "tiny muted" }, "90-Day Avg"), h("b", {}, ins.count ? `${ins.average}/5` : "—")),
+        h("div", { class: "stat" }, h("span", { class: "tiny muted" }, "Check-Ins"), h("b", { "data-count": ins.count || 0 }, String(ins.count || 0))))),
+    h("div", { class: "bento" }, formBox, calBox, histBox, reminder));
+
+  drawForm();
+  drawCal();
+  drawHistory();
 }
 
 function patterns(ins) {
-  if (!ins.enough_data) return empty(`Patterns need at least ${ins.needed} check-ins in 90 days (you have ${ins.count}).`);
+  if (!ins.enough_data) return empty(`Patterns unlock at ${ins.needed} check-ins in 90 days (${ins.count} logged so far).`);
   const out = [];
-  if (ins.trend) out.push(h("p", {}, `Average mood: ${ins.trend.this_week} this week, ${ins.trend.last_week} the week before.`));
+  if (ins.trend) out.push(h("p", { class: "small" }, `Weekly mood average moved from ${ins.trend.last_week} last week to ${ins.trend.this_week} this week.`));
   const wd = ins.weekday;
   if (wd.length >= 3) {
     const lo = [...wd].sort((a, b) => a.avg - b.avg)[0], hi = [...wd].sort((a, b) => b.avg - a.avg)[0];
-    if (hi.avg - lo.avg >= 0.5) out.push(h("p", {}, `${lo.day} tends to be lowest (${lo.avg}) and ${hi.day} highest (${hi.avg}).`));
+    if (hi.avg - lo.avg >= 0.5) out.push(h("p", { class: "small" }, `${lo.day} tends to average lowest (${lo.avg}), while ${hi.day} averages highest (${hi.avg}).`));
   }
   const tg = ins.tags;
   if (tg.length >= 2) {
     const lo = tg[0], hi = tg[tg.length - 1];
-    if (hi.avg - lo.avg >= 0.5) out.push(h("p", {}, `Days tagged "${lo.tag}" average ${lo.avg}; days tagged "${hi.tag}" average ${hi.avg}.`));
+    if (hi.avg - lo.avg >= 0.5) out.push(h("p", { class: "small" }, `Days tagged "${lo.tag}" average ${lo.avg}, compared to ${hi.avg} on "${hi.tag}" days.`));
   }
-  out.push(h("p", { class: "tiny muted" }, "Averages of your own entries only."));
-  return h("div", { class: "stack", style: { gap: "8px" } }, out.length > 1 ? out : [h("p", { class: "muted small" }, "No clear differences between days or tags yet."), ...out]);
+  out.push(h("p", { class: "tiny muted" }, "Computed directly from your own logged check-ins."));
+  return h("div", { class: "stack", style: { gap: "8px" } }, out.length > 1 ? out : [h("p", { class: "muted small" }, "No strong day-of-week or tag variance detected yet."), ...out]);
 }

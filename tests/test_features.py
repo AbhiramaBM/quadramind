@@ -5,7 +5,7 @@ from datetime import date, timedelta
 
 import config
 import db
-from ai import companion_engine, llm_adapter, nlp
+from ai import companion_engine, nlp
 from conftest import register
 from engine import psychology_kb, retrieval
 from routes import companion as comp
@@ -132,7 +132,8 @@ def test_first_user_is_admin_and_diagnostics_are_private(client):
     register(client)
     d = client.get("/api/admin/diagnostics").json()
     assert d["backend"]["version"] == config.VERSION and d["database"]["ok"]
-    assert d["knowledge_base"]["entries"] >= 40 and d["llm"]["mode"] == "retrieval_only"
+    assert d["knowledge_base"]["entries"] >= 40 and d["engine"]["mode"] == "knowledge_engine"
+    assert d["engine"]["external_ai"] is False and d["engine"]["local_llm"] is False
     assert "pw_hash" not in json.dumps(d) and "a@example.com" not in json.dumps(d)
     other_user(client)
     assert client.get("/api/admin/diagnostics").status_code == 403
@@ -226,19 +227,17 @@ def test_regenerate_replaces_last_reply(user):
     assert user.post(f"/api/companion/threads/{empty}/regenerate").status_code == 400
 
 
-def test_hosted_adapter_fallback_when_endpoint_fails(user, monkeypatch):
-    monkeypatch.setattr(config, "LLM_PROVIDER", "openai_compatible")
-    monkeypatch.setattr(config, "LLM_BASE_URL", "https://example.invalid/v1")
-    monkeypatch.setattr(config, "LLM_API_KEY", "test-key")
-    monkeypatch.setattr(config, "LLM_MODEL", "test-model")
-
-    async def boom(*a, **kw):
-        raise llm_adapter.HostedLLMError("failed")
-
-    monkeypatch.setattr(llm_adapter, "generate", boom)
+def test_pure_kb_response_diversity_and_context_continuity(user):
     tid = user.post("/api/companion/threads").json()["id"]
-    ev = sse(user.post(f"/api/companion/threads/{tid}/messages", json={"content": "I keep overthinking exams"}))
-    assert ev[-1]["type"] == "done" and ev[-1]["source_mode"] == "retrieval" and ev[-1]["references"]
+    ev1 = sse(user.post(f"/api/companion/threads/{tid}/messages", json={"content": "I keep overthinking exams"}))
+    ev2 = sse(user.post(f"/api/companion/threads/{tid}/messages", json={"content": "I still keep overthinking everything late at night"}))
+    t1 = "".join(e["t"] for e in ev1 if e["type"] == "token")
+    t2 = "".join(e["t"] for e in ev2 if e["type"] == "token")
+    assert ev1[-1]["type"] == "done" and ev1[-1]["source_mode"] == "knowledge_engine" and ev1[-1]["references"]
+    assert ev2[-1]["type"] == "done" and t1 and t2 and t2 != t1
+    assert ev1[-1]["emotion_state"]
+    fb = user.post(f"/api/companion/messages/{ev1[-1]['id']}/feedback", json={"feedback": 1}).json()
+    assert fb["ok"] is True and fb["feedback"] == 1
 
 
 def test_message_pages_and_patterns(user):
