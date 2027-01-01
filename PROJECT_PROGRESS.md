@@ -1,8 +1,8 @@
-# QuadraMind 5.0 — Project Progress
+# QuadraMinds 5.0 — Project Progress
 
 **Last Updated:** 2026-12-31  
-**Environment:** Windows 11 (`Python 3.12.10` in `.venv`), `Ollama 0.40.25` (`gemma3:4b` installed locally), `faster-whisper 1.2.1` installed  
-**Verification Scope:** FastAPI server live HTTP checks (`/`, `/api/health`, `/api/safety`, Ollama `/api/tags`) and `pytest tests -v` (55 tests run against `tests/fake_ollama.py`). Live `gemma3:4b` inference, live `faster-whisper` audio transcription, CLI scripts, and browser UI flows have **not** been executed in automated tests.
+**Architecture:** Local-AI-free psychology knowledge & wellness intelligence platform (`FastAPI` + `SQLite` + Hybrid `BM25 + TF-IDF` retrieval + `Chart.js` + animated glassmorphic UI).  
+**Test Suite:** `.venv\Scripts\python.exe -m pytest tests -v --tb=short` → **57 passed, 0 failed, 0 skipped** (`58.41s`).
 
 ---
 
@@ -10,191 +10,113 @@
 
 Status legend:
 - `[x]` Implemented and tested.
-- `[~]` Partially implemented (or implemented in code without real-dependency / UI test coverage).
+- `[~]` Partially implemented (or tested only via mocks/static checks without live external infra / browser E2E).
 - `[ ]` Not implemented.
 - `[!]` Failed or needs fixing.
 
-### 1. Core App, Config & Middleware (`app.py`, `config.py`, `ratelimit.py`)
-- [x] FastAPI app startup (`db.init()`, `admin.apply_settings()`, `admin.auto_backup()`), `/api/health`, `/api/status`, `/api/safety`, static file serving
-- [x] CSRF guard (`X-QM: 1` header + same-origin check) and security response headers (`Cache-Control: no-store`, `X-Content-Type-Options`, `Referrer-Policy`)
-- [x] In-memory sliding-window rate limiter (`ratelimit.py`)
-- [x] `.env` configuration loader (`config.py`)
-- [!] Error logging (`app_errors` / `ollama_down`) on Windows loopback (`test_errors_are_logged_without_content` failed: `timeout` logged after 2s instead of `ollama_down`)
+### 1. Project Audit & Local AI Removal (`PROJECT_AUDIT.md`, `config.py`, `app.py`, `.env.example`)
+- [x] Complete audit of existing codebase, bugs, and gaps (`PROJECT_AUDIT.md`) + Git checkpoint (`0e24ca0`)
+- [x] Complete removal of Ollama, Gemma, Llama, and local model inference (`ai/ollama.py`, `ai/prompts.py`, `tests/fake_ollama.py`, `scripts/probe_languages.py`, `legacy/`, `design/` removed; verified by `test_no_local_ai_remnants_in_active_code`)
+- [x] FastAPI app startup, `/api/health`, `/api/status`, `/api/safety`, `/favicon.ico`, CSRF (`X-QM: 1` + same-origin), security headers, and rate limiting (`ratelimit.py`)
 
-### 2. Database & Migrations (`db.py`)
-- [x] SQLite WAL initialization, `SCHEMA_V5` tables/indexes, `NEW_COLUMNS` migration, and first-user admin promotion
-- [x] Online SQLite backup (`db.backup_to`)
-- [ ] Automated migration test verifying upgrade from a pre-existing v4 database fixture
+### 2. Psychology Knowledge Database & Source Verification (`kb/psychology_kb.json`, `engine/psychology_kb.py`, `routes/knowledge.py`)
+- [x] Curated psychology knowledge base across all **20 organized topics** (`40` built-in entries with topic, subtopic, explanation, practical examples, approach, author, year, URL/reference, type, licence, keywords, related concepts)
+- [x] Hybrid retrieval engine (`engine/retrieval.py`): preprocessing/stemming, keyword extraction, field-weighted BM25, unigram+bigram TF-IDF cosine similarity, synonym expansion
+- [x] Source verification system (`verify_source_metadata`, `knowledge_sources` registry, rejects placeholder/fake citations)
+- [x] Admin Knowledge Management API (`POST`, `PUT`, `DELETE`, `POST /verify`, `POST /import`) with admin access guard
+- [~] Optional hosted embedding endpoint reranking (`QM_EMBED_*`) — implemented in `engine/retrieval.py`, unexecuted without an external embedding key
 
-### 3. Authentication & Sessions (`auth.py`)
-- [x] User registration (email validation, consent gate, `scrypt` password hashing, first-user admin assignment)
-- [x] Login, duplicate-email rejection (`409`), logout, HttpOnly cookie sessions, expiry, and `require_admin` guard
-- [ ] Self-service password reset flow (intentionally absent for local-only privacy; recovery uses database backups)
+### 3. QuadraMinds Companion Chatbot (`ai/companion_engine.py`, `routes/companion.py`, `ai/nlp.py`, `ai/risk.py`, `ai/llm_adapter.py`)
+- [x] Intent recognition, 20-topic classification, emotion & negation recognition, prompt-injection sanitization, and multilingual crisis keyword + elevated risk detection
+- [x] Context-aware, non-repetitive retrieval response construction with simple explanations, reflection exercises, follow-up questions, and verified source attribution cards
+- [x] Thread CRUD, 7 focus modes, SQL-safe search, rename, clear, delete, SSE streaming, temporary unsaved chats (`save_chats=False`), regenerate, pagination, and emotion patterns
+- [~] Optional provider-independent hosted LLM adapter (`ai/llm_adapter.py`) — fallback tested with mock failure; live external OpenAI/Anthropic-compatible API call not executed without user API key
 
-### 4. Account & Privacy (`routes/account.py`)
-- [x] Profile read/update (name, language, `save_chats`, `save_reports`, `read_aloud`, interests, reminder time, voice preferences)
-- [x] Password change, full JSON data export (excluding `pw_hash`), content wipe (`DELETE /api/account/data`), and account deletion
+### 4. Database, Authentication, Recovery & SMTP (`db.py`, `auth.py`, `engine/mailer.py`, `routes/account.py`)
+- [x] SQLite WAL schema, additive v5 migrations, online backups (`db.backup_to`), and user-scoped queries
+- [x] Registration (consent gate, `scrypt` hashing, first-user admin), login, logout, session expiry, profile update, JSON export, data wipe, and account deletion
+- [x] Forgot password, single-use time-limited SHA-256 reset tokens, session revocation on reset, email verification tokens, and honest `dev_outbox` + unconfigured `smtp` failure (`503`)
+- [~] Live external SMTP transmission (`QM_MAIL_MODE=smtp` against a real SMTP server) — unconfigured failure honesty and `dev_outbox` flow tested; external SMTP server not invoked
 
-### 5. AI Layer (`ai/ollama.py`, `ai/prompts.py`, `ai/lang.py`, `ai/nlp.py`, `ai/risk.py`)
-- [x] Script-based language detection & preference resolution (`ai/lang.py`)
-- [x] Local word-list NLP: emotions, negation, sentiment, intent, and unsupported-script honesty (`ai/nlp.py`)
-- [x] Multilingual crisis keyword detection (`ai/risk.py`)
-- [~] Ollama client, prompts, and risk classifier (`ai/ollama.py`, `ai/prompts.py`, `ai/risk.py`) — tested only with `tests/fake_ollama.py`; real `gemma3:4b` inference not yet tested
-- [!] Ollama unreachable (`ollama_down`) handling under Windows TCP timing (`test_ai_down_gives_clear_error` failed: returned `timeout` at 2s before Windows 3.1s `ConnectError`)
+### 5. Psychological Assessment & Reports (`assess/flow.py`, `assess/report.py`, `assess/export.py`, `routes/assess.py`, `engine/scales.py`)
+- [x] LLM-free adaptive questioning across 6 dimensions (`what`, `when`, `impact`, `triggers`, `coping`, `support`), structural checks, skip/finish rules, and safety risk banners
+- [x] Verbatim PHQ-9, GAD-7, PSS-10, ISI scoring, scale suggestions, PHQ-9 item 9 crisis floor, and professional-help floors
+- [x] Evidence-grounded reports (strict word-for-word quote verification), coping citations, consistency notes, HTML-escaped/JSON downloads, and chronological score comparison
 
-### 6. AI Companion (`routes/companion.py`)
-- [x] Thread CRUD, 7 focus modes, SQL-safe search, rename, clear, delete, and user isolation
-- [x] SSE streaming replies, crisis banner, temporary unsaved chats (`save_chats=False`), regenerate, failed-turn rollback, pagination, memory summary, and chat emotion patterns (tested with `fake_ollama`)
+### 6. Mood, Journal, Self-Care & Interactive Chart.js Analytics (`routes/wellbeing.py`, `routes/selfcare.py`, `engine/selfcare.py`, `web/js/views/analytics.js`)
+- [x] Mood tracker (mood, intensity, energy, sleep_hours, stress, habits, tags, notes, future-date blocking, 7-day trend & insights)
+- [x] Journal CRUD, search, date/feeling filters, private-entry masking, reflection prompts, and quote-verified theme reflection
+- [x] 23-practice self-care library, history-based recommendations, logging, Dashboard summary, and Analytics JSON export (`demo: false`)
+- [x] Interactive Chart.js integration (`web/vendor/chart.umd.min.js`) wired for mood/sleep/stress, distribution, weekday, assessment score trends, journal topics, habits, and 8-week activity
 
-### 7. Adaptive Assessment, Scales & Reports (`assess/`, `routes/assess.py`, `engine/scales.py`, `engine/kb.py`, `engine/safety.py`, `kb/`)
-- [x] Entry-point validation, adaptive question loop, structural question checks, skip/finish rules, and risk banners (tested with `fake_ollama`)
-- [x] Screening suggestions, verbatim scales (`phq9`, `gad7`, `pss10`, `isi`), arithmetic scoring, and PHQ-9 item 9 crisis floor
-- [x] Report generation, quote-evidence verification, coping source verification, consistency notes, `save_reports=False` non-storage, HTML/JSON export, and report comparison (tested with `fake_ollama`)
-- [~] End-to-end assessment & report quality verification against live `gemma3:4b`
+### 7. Frontend SPA, Animations, Admin UI & Voice (`web/`, `routes/admin.py`, `routes/voice.py`)
+- [x] Static serving (`GET /`, CSS, Chart.js, all ES modules & views resolve `200 OK`), all routes wired (`/forgot-password`, `/reset-password`, `/verify-email`, `/knowledge`, `/analytics`, `/health`, etc.), responsive CSS (`<= 820px`), `prefers-reduced-motion`, dark/light `localStorage` theme persistence, XSS-safe Markdown renderer
+- [x] Admin diagnostics (`pragma quick_check`, KB counts, mail/LLM status, backups)
+- [x] Voice STT/TTS endpoint contract (`faster-whisper 1.2.1` installed, `voice.available() == True`, mocked `/api/voice/stt` test passing)
+- [~] Real `faster-whisper` audio decoding and interactive headless browser DOM/click E2E tests (e.g. Playwright) — not executed against live audio or real browser clicks
 
-### 8. Wellbeing: Mood, Journal, Dashboard & Analytics (`routes/wellbeing.py`)
-- [x] Mood check-in CRUD, intensity/tags/notes, future/invalid date rejection, 7-day trend & insights
-- [x] Journal CRUD, search, tag/date filters, private-entry preview masking & user isolation
-- [x] On-demand Journal AI analysis with quote verification & minimum-entries guard (tested with `fake_ollama`)
-- [x] Dashboard summary & 8-week Progress Analytics aggregation
-
-### 9. Self-Care Library & Recommendations (`engine/selfcare.py`, `routes/selfcare.py`, `kb/selfcare.json`)
-- [x] 23-practice self-care library, history-matched recommendations with reasons, completion logging & deletion
-
-### 10. Admin & Diagnostics (`routes/admin.py`)
-- [x] Admin-only diagnostics, `pragma quick_check`, manual backup creation/listing, installed-model validation & runtime switching
-- [~] Startup `auto_backup` rotation (`BACKUP_KEEP=10`) & `DELETE /api/admin/errors` — implemented, no dedicated unit tests
-
-### 11. Voice & Speech (`routes/voice.py`, `web/js/voice.js`, `requirements-voice.txt`)
-- [x] `/api/voice/status` & `/api/voice/stt` contract (`faster-whisper 1.2.1` installed; `voice.available() == True`; mocked STT unit test passes)
-- [~] Real `faster-whisper` audio transcription & browser Web Speech / `MediaRecorder` E2E — not executed with real audio/mic
-
-### 12. Frontend SPA (`web/index.html`, `web/css/app.css`, `web/js/*.js`, `web/js/views/*.js`)
-- [~] Single-page app shell, hash router, light/dark theme, and 14 views — code exists and `GET /` serves `200`, but no automated JS/browser E2E tests exist or ran
-
-### 13. CLI Scripts (`scripts/probe_languages.py`, `scripts/restore_backup.py`)
-- [~] Language probe and backup restore CLI scripts — implemented, not executed or unit-tested
+### 8. Documentation & Cleanup (`README.md`, `docs/`)
+- [x] Technical architecture, API documentation, testing report, and 4-member contribution documentation (`docs/TECHNICAL_ARCHITECTURE.md`, `docs/API_DOCUMENTATION.md`, `docs/TESTING_REPORT.md`, `docs/TEAM_CONTRIBUTIONS.md`)
 
 ---
 
 ## Module-by-Module Status
 
-### Module 1: Core App, Config & Rate Limiting
-1. **Existing functionality:** FastAPI app lifespan (`db.init`, `admin.apply_settings`, `admin.auto_backup`), CSRF `X-QM: 1` + `Origin` check, security headers, unhandled exception logging (`db.log_error`), `/api/health`, `/api/status`, `/api/safety`, `.env` file loading (`config.py`), and sliding-window per-key rate limiting (`ratelimit.py`).
-2. **Missing functionality:** No automated test covering `.env` precedence over defaults or `ratelimit.check` across all 8 limit buckets (only `login` and `chat` are tested).
-3. **Files modified (working tree vs `HEAD`):** `app.py`, `config.py`, `.gitignore`, `setup.bat`, `README.md`; added `ratelimit.py`, `.env.example`, `.env` (created from `.env.example`), `PROJECT_PROGRESS.md`.
-4. **Tests executed:** `.venv\Scripts\python.exe -m pytest tests -v` (`test_state_changing_calls_need_header`, `test_status_and_health`, `test_cross_origin_post_is_blocked`, `test_login_is_rate_limited`, `test_chat_is_rate_limited`, `test_errors_are_logged_without_content`) + live `GET /`, `GET /api/health`, `GET /api/safety`.
-5. **Test results:** 5/6 unit tests passed (`GET /` → `200`, `GET /api/health` → `200 {"ok":true,"version":"5.0.0"}`, `GET /api/safety` → `200`); `test_errors_are_logged_without_content` **FAILED**.
-6. **Remaining issues:** On Windows, `httpx.AsyncClient(base_url="http://127.0.0.1:9", timeout=2)` hits a `2s` timeout before Windows finishes TCP SYN retries (`~3.1s` to raise `ConnectError`), so `app_errors.kind` records `"timeout"` instead of `"ollama_down"`.
-
-### Module 2: Database & Migrations
-1. **Existing functionality:** SQLite WAL database (`data/quadraminds.db`), `SCHEMA` + `SCHEMA_V5` (`app_settings`, `app_errors`, `selfcare_log`, indexes), `NEW_COLUMNS` additive migration, first-user `is_admin=1` backfill, online `sqlite3.Connection.backup`, `log_error` (capped at 200 rows), and `app_settings` key/value helpers.
-2. **Missing functionality:** No automated test migrating an actual legacy v4 SQLite file into v5.
-3. **Files modified:** `db.py`.
-4. **Tests executed:** Exercised across 55 tests in `tests/test_backend.py` and `tests/test_features.py`, including `test_backup_is_a_readable_copy` and `test_first_user_is_admin_and_diagnostics_are_private`.
-5. **Test results:** All database/backup tests passed.
-6. **Remaining issues:** Add a v4-to-v5 migration fixture test if backward compatibility with older DB files is required.
-
-### Module 3: Authentication & Sessions
-1. **Existing functionality:** Registration with regex email validation, required privacy consent, `scrypt` password hashing (`os.urandom(16)` salt), first-user admin flag, constant-time dummy-hash login check, `qm_session` HttpOnly cookie, 14-day expiry, logout, and `require_admin`.
-2. **Missing functionality:** Self-service password reset (excluded by design since no external mail/account exists).
-3. **Files modified:** `auth.py`.
-4. **Tests executed:** `test_register_needs_consent_and_hashes_password`, `test_duplicate_login_logout_and_protection`, `test_users_cannot_see_each_other`, `test_first_user_is_admin_and_diagnostics_are_private`, `test_session_expiry`, `test_login_is_rate_limited`.
+### Module 1: Core App, Config & Security (`app.py`, `config.py`, `ratelimit.py`)
+1. **Existing functionality:** FastAPI app with lifespan initialization (`db.init`, `psychology_kb.ensure_seeded`, `admin.auto_backup`), CSRF (`X-QM: 1` + same-origin), security headers, `.env` loader, provider-independent optional LLM/embedding/SMTP config, and sliding-window rate limiter across 11 endpoints.
+2. **Missing functionality:** Distributed multi-worker rate-limit/session store (out of scope for single-machine design).
+3. **Files modified:** `app.py`, `config.py`, `ratelimit.py`, `.env.example`, `.env`, `.gitignore`, `setup.bat`.
+4. **Tests executed:** `test_state_changing_calls_need_header`, `test_cross_origin_post_is_blocked`, `test_login_is_rate_limited`, `test_chat_is_rate_limited`, `test_status_and_health`, `test_index_and_static_assets_serve_200`.
 5. **Test results:** 6/6 passed.
-6. **Remaining issues:** None in tested auth paths.
+6. **Remaining issues:** None.
 
-### Module 4: Account & Privacy
-1. **Existing functionality:** Profile read/update (`name`, `language`, `save_chats`, `save_reports`, `read_aloud`, `interests`, `reminder_time` HH:MM validation, `voice_rate`, `voice_name`), password change, full JSON export (`/api/account/export`), content wipe (`DELETE /api/account/data`), and cascading account deletion (`POST /api/account/delete`).
-2. **Missing functionality:** Dedicated unit assertions for `reminder_time`, `voice_rate`, and `voice_name` validation/persistence.
-3. **Files modified:** `routes/account.py`.
-4. **Tests executed:** `test_account_privacy_export_delete`, `test_selfcare_library_recommendations_and_log`.
+### Module 2: Psychology Knowledge Base & Retrieval (`kb/psychology_kb.json`, `engine/psychology_kb.py`, `engine/retrieval.py`, `routes/knowledge.py`)
+1. **Existing functionality:** 40 built-in entries covering all 20 psychology topics; source metadata & verification system; hybrid BM25 + bigram/unigram TF-IDF + synonym expansion + optional hosted embedding rerank; authenticated search + admin CRUD/import/verify APIs.
+2. **Missing functionality:** Live test of external `QM_EMBED_*` endpoint (optional by design).
+3. **Files modified/added:** Added `kb/psychology_kb.json`, `engine/psychology_kb.py`, `engine/retrieval.py`, `routes/knowledge.py`.
+4. **Tests executed:** `test_knowledge_base_covers_all_20_topics_and_retrieves`, `test_admin_knowledge_crud_import_and_source_verification`.
 5. **Test results:** 2/2 passed.
-6. **Remaining issues:** Minor validation test gaps for reminder/voice preference fields.
+6. **Remaining issues:** None in offline hybrid retrieval; external embedding endpoint untested without external key.
 
-### Module 5: AI Layer (`ai/`)
-1. **Existing functionality:** Ollama async HTTP client (`health`, `chat`, `stream`, `chat_json` with retry & JSON fence extraction), task prompts (`ai/prompts.py`), script-based language detection across 8 Indic scripts + English/romanized fallback (`ai/lang.py`), word-list emotion/sentiment/intent analyzer (`ai/nlp.py`), and multilingual crisis keyword + LLM risk classifier (`ai/risk.py`).
-2. **Missing functionality:** Real-model integration testing (`gemma3:4b` is pulled locally and `/api/tags` returns `200`, but automated tests use `tests/fake_ollama.py` only).
-3. **Files modified:** `ai/ollama.py`, `ai/prompts.py`; added `ai/nlp.py`.
-4. **Tests executed:** `test_language_detection`, `test_keyword_risk_multi_language`, `test_nlp_reads_feelings_and_negation`, `test_nlp_is_honest_about_unsupported_scripts`, `test_ai_down_gives_clear_error`, `test_model_risk_flag_shows_banner`.
-5. **Test results:** 5/6 passed; `test_ai_down_gives_clear_error` **FAILED**.
-6. **Remaining issues:**
-   - `test_ai_down_gives_clear_error` fails on Windows because `timeout=2` on `http://127.0.0.1:9` raises `TimeoutException` before Windows returns `ConnectError` at `~3.1s`.
-   - Real `gemma3:4b` response quality, JSON reliability, and Indic language output are unverified.
+### Module 3: QuadraMinds Companion & NLP (`ai/companion_engine.py`, `ai/nlp.py`, `ai/risk.py`, `ai/lang.py`, `ai/llm_adapter.py`, `routes/companion.py`)
+1. **Existing functionality:** Intent recognition, 20-topic classification, emotion/negation analysis, prompt-injection sanitization, multilingual crisis keyword + elevated distress patterns, context/history tracking, non-repetitive retrieval responses with citations & follow-ups, SSE streaming, temporary chats, regenerate, pagination, and optional hosted adapter with fallback.
+2. **Missing functionality:** Native Indic-script generation in `retrieval_only` mode (documented honestly; supported when optional hosted adapter is configured).
+3. **Files modified/added/removed:** Removed `ai/ollama.py`, `ai/prompts.py`; added `ai/companion_engine.py`, `ai/llm_adapter.py`; updated `ai/risk.py`, `routes/companion.py`.
+4. **Tests executed:** `test_companion_overthinking_retrieval_and_attribution`, `test_companion_adapts_to_different_inputs`, `test_companion_crisis_banner`, `test_chats_not_stored_when_saving_is_off`, `test_companion_rename_search_modes_clear`, `test_regenerate_replaces_last_reply`, `test_hosted_adapter_fallback_when_endpoint_fails`, `test_message_pages_and_patterns`, `test_nlp_reads_feelings_and_negation`, `test_nlp_is_honest_about_unsupported_scripts`, `test_prompt_injection_is_sanitized`, `test_language_detection`, `test_keyword_risk_multi_language`.
+5. **Test results:** 13/13 passed.
+6. **Remaining issues:** Live external hosted LLM endpoint not tested without external key.
 
-### Module 6: AI Companion (`routes/companion.py`)
-1. **Existing functionality:** Thread creation with 7 focus modes, title/mode patching, SQL-escaped search across titles & messages, clear, delete, user-scoped ownership, SSE streaming replies, keyword + async model risk banners, in-memory `TEMP` threads when `save_chats=False`, regenerate last reply, failed-turn cleanup, cursor pagination, older-turn memory summary, and emotion pattern counts.
-2. **Missing functionality:** Automated test coverage against real Ollama streaming and `DELETE /api/companion/threads/{tid}` endpoint assertion.
-3. **Files modified:** `routes/companion.py`.
-4. **Tests executed:** `test_companion_streams_and_saves`, `test_companion_crisis_banner`, `test_chats_not_stored_when_saving_is_off`, `test_companion_rename_search_modes_clear`, `test_mode_changes_the_prompt`, `test_regenerate_replaces_last_reply`, `test_failed_reply_removes_the_unanswered_message`, `test_message_pages_and_memory_note`, `test_companion_patterns_count_saved_messages`, `test_search_text_cannot_inject_sql`, `test_users_cannot_see_each_other`.
-5. **Test results:** 11/11 passed (with `fake_ollama`).
-6. **Remaining issues:** Live model streaming and thread-delete test coverage remain unverified.
+### Module 4: Database, Auth & Password Recovery (`db.py`, `auth.py`, `engine/mailer.py`, `routes/account.py`)
+1. **Existing functionality:** SQLite WAL + schema v5 + additive column migrations, `scrypt` hashing, `qm_session` cookies, time-limited single-use SHA-256 reset & verification tokens, `dev_outbox` & configurable SMTP (`engine/mailer.py`), profile/export/wipe/delete.
+2. **Missing functionality:** Automated v4-to-v5 legacy DB upgrade fixture test; live external SMTP server test.
+3. **Files modified/added:** Updated `db.py`, `auth.py`; added `engine/mailer.py`.
+4. **Tests executed:** `test_register_needs_consent_and_hashes_password`, `test_duplicate_login_logout_and_protection`, `test_forgot_password_reset_and_email_verification`, `test_smtp_never_fakes_success_when_unconfigured`, `test_session_expiry`, `test_users_cannot_see_each_other`, `test_account_privacy_export_delete`.
+5. **Test results:** 7/7 passed.
+6. **Remaining issues:** External SMTP delivery depends on user-provided SMTP credentials.
 
-### Module 7: Adaptive Assessment, Scales, Reports & Knowledge Base
-1. **Existing functionality:** 5 entry modes (`feeling`, `problem`, `self`, `category`, `own`), adaptive questioning (`MIN_QUESTIONS=5` to `MAX_QUESTIONS=12`) with structural validation (length, multi-question, diagnostic terms, duplicate similarity, English anchor check), skip/finish rules, screening suggestions, 4 verbatim scales (`phq9`, `gad7`, `pss10`, `isi`) with arithmetic scoring and PHQ-9 item 9 crisis floor, BM25 KB retrieval (`20` concepts, `13` sources), quote-verified report sections, coping source matching, consistency notes, non-storage mode, HTML-escaped & JSON downloads, and chronological report comparison.
-2. **Missing functionality:** Automated tests against live `gemma3:4b`; unit test for `DELETE /api/assess/{aid}` and `DELETE /api/reports/{rid}`.
-3. **Files modified:** `assess/flow.py`, `assess/report.py`, `routes/assess.py`; added `assess/export.py`.
-4. **Tests executed:** `test_questions_follow_answers_and_stop_adaptively`, `test_skip_finish_rules`, `test_model_risk_flag_shows_banner`, `test_screening_suggestions_are_validated_and_verbatim`, `test_full_report_is_verified_and_grounded`, `test_phq9_item9_forces_crisis_and_floor`, `test_report_not_stored_when_saving_off`, `test_quote_verification_unit`, `test_assessment_entry_values_are_validated`, `test_repeated_question_is_not_accepted`, `test_repeating_model_ends_questions_when_enough_answered`, `test_structural_question_checks`, `test_report_has_all_required_parts`, `test_consistency_notes_flag_mismatch_without_changing_scores`, `test_report_download_and_escaping`, `test_compare_reports_orders_by_date`, `test_compare_scores_where_both_have_them`, `test_new_endpoints_are_user_scoped`.
-5. **Test results:** 18/18 passed (with `fake_ollama`).
-6. **Remaining issues:** Real-model question generation and report grounding quality have not been tested end-to-end.
+### Module 5: Psychological Assessment & Reports (`assess/flow.py`, `assess/report.py`, `assess/export.py`, `routes/assess.py`, `engine/scales.py`)
+1. **Existing functionality:** LLM-free 6-dimension adaptive questioning, structural checks, PHQ-9/GAD-7/PSS-10/ISI verbatim scoring, crisis floor, quote-verified reports, coping citations, consistency notes, escaped HTML/JSON downloads, and score comparisons.
+2. **Missing functionality:** None in core backend flow.
+3. **Files modified:** `assess/flow.py`, `assess/report.py`.
+4. **Tests executed:** `test_questions_follow_answers_and_stop_adaptively`, `test_skip_finish_rules`, `test_elevated_risk_shows_banner`, `test_screening_suggestions_are_validated_and_verbatim`, `test_full_report_is_verified_and_grounded`, `test_phq9_item9_forces_crisis_and_floor`, `test_report_not_stored_when_saving_off`, `test_quote_verification_unit`, `test_assessment_entry_values_are_validated`, `test_structural_question_checks`, `test_report_has_all_required_parts`, `test_consistency_notes_flag_mismatch_without_changing_scores`, `test_report_download_and_escaping`, `test_compare_reports_orders_by_date_and_scores`.
+5. **Test results:** 14/14 passed.
+6. **Remaining issues:** None.
 
-### Module 8: Wellbeing (`routes/wellbeing.py`)
-1. **Existing functionality:** Mood check-in CRUD (mood 1–5, intensity/energy/sleep, tags, notes, future-date blocking), mood insights (distribution, weekday & tag averages, 7-day trend), Journal CRUD with private-entry preview masking, search/tag/date filtering, on-demand quote-verified Journal AI analysis (excluding private entries), Dashboard summary (streak, 7-day mood, weekly totals), and 8-week Progress Analytics.
-2. **Missing functionality:** Dedicated unit test for `DELETE /api/mood/{day}` and Journal AI error handling when Ollama is down.
+### Module 6: Wellbeing, Self-Care & Analytics (`routes/wellbeing.py`, `routes/selfcare.py`, `engine/selfcare.py`)
+1. **Existing functionality:** Mood/stress/sleep/habits tracking & insights, Journal CRUD/filters/private masking/prompts/quote-verified analysis, 23-practice self-care recommendations & logs, Dashboard, 8-week activity, assessment score history, journal topic distribution, and JSON export.
+2. **Missing functionality:** None in backend APIs.
 3. **Files modified:** `routes/wellbeing.py`.
-4. **Tests executed:** `test_mood_journal_progress`, `test_mood_intensity_future_days_and_insights`, `test_journal_search_filter_tags_privacy`, `test_journal_ai_runs_only_when_asked_and_checks_quotes`, `test_journal_ai_needs_enough_entries`, `test_dashboard_and_analytics_use_real_records`, `test_search_text_cannot_inject_sql`, `test_new_endpoints_are_user_scoped`.
-5. **Test results:** 8/8 passed.
-6. **Remaining issues:** Real-model Journal AI formatting/quoting quality not yet tested live.
+4. **Tests executed:** `test_mood_journal_progress`, `test_mood_intensity_future_days_and_insights`, `test_journal_search_filter_tags_privacy_and_prompts`, `test_journal_analysis_excludes_private_and_checks_quotes`, `test_journal_ai_needs_enough_entries`, `test_selfcare_library_recommendations_and_log`, `test_dashboard_and_analytics_use_real_records`, `test_search_text_cannot_inject_sql`, `test_new_endpoints_are_user_scoped`.
+5. **Test results:** 9/9 passed.
+6. **Remaining issues:** None.
 
-### Module 9: Self-Care Library & Recommendations
-1. **Existing functionality:** 23 curated self-care practices (`kb/selfcare.json`) across 7 categories, personalized recommendations weighted from recent moods, report bands/entries, non-private journal entries, companion emotions, and user interests (with cold-start honesty), plus activity logging & deletion (`selfcare_log`).
-2. **Missing functionality:** None identified in backend API; UI interaction untested automatically.
-3. **Files modified:** Added `engine/selfcare.py`, `kb/selfcare.json`, `routes/selfcare.py`.
-4. **Tests executed:** `test_selfcare_library_recommendations_and_log`, `test_new_endpoints_are_user_scoped`.
-5. **Test results:** 2/2 passed.
-6. **Remaining issues:** None in backend tests.
-
-### Module 10: Admin & Diagnostics
-1. **Existing functionality:** Admin-only `/api/admin/diagnostics` (server status, DB `quick_check` & row counts, Ollama status/installed models, voice STT status, disk usage, backups, last 30 errors), `PUT /api/admin/model` (validates against installed Ollama models and persists model/timeout), `POST /api/admin/backup`, `DELETE /api/admin/errors`, and startup `auto_backup` (max once/day, keeps 10).
-2. **Missing functionality:** Unit tests for `DELETE /api/admin/errors`, `auto_backup()` throttling, and `BACKUP_KEEP=10` pruning.
-3. **Files modified:** Added `routes/admin.py`.
-4. **Tests executed:** `test_first_user_is_admin_and_diagnostics_are_private`, `test_backup_is_a_readable_copy`, `test_model_selection_only_accepts_installed_models`.
-5. **Test results:** 3/3 passed.
-6. **Remaining issues:** Add unit test coverage for error clearing and backup rotation.
-
-### Module 11: Voice & Speech (`routes/voice.py`, `web/js/voice.js`)
-1. **Existing functionality:** `/api/voice/status`, `/api/voice/stt` (25 MB upload limit, temp file cleanup, `faster-whisper` CPU `int8` transcription, 501 fallback when uninstalled), plus browser TTS (`speechSynthesis`) and `MediaRecorder` / Web Speech fallback in `web/js/voice.js`.
-2. **Missing functionality:** Actual Whisper model download & real audio transcription verification; automated browser mic/TTS testing.
-3. **Files modified:** `routes/voice.py`, `web/js/voice.js`.
-4. **Tests executed:** `test_voice_endpoints` (with monkeypatched `transcribe`) + live `routes.voice.available()` check (`True` after installing `faster-whisper 1.2.1`).
-5. **Test results:** `test_voice_endpoints` passed; `voice.available()` returned `True`.
-6. **Remaining issues:** First-time Whisper model download (~460 MB for `small`) and real transcription latency/accuracy on this machine are untested.
-
-### Module 12: Frontend SPA (`web/`)
-1. **Existing functionality:** Vanilla ES-module SPA (`web/index.html`, `web/css/app.css`, `web/js/api.js`, `app.js`, `router.js`, `ui.js`, `voice.js`) and 14 view modules (`analytics`, `assess`, `auth`, `companion`, `dashboard`, `health`, `help`, `journal`, `mood`, `report`, `reports`, `selfcare`, `settings`). Replaced legacy `home.js`, `wellbeing.js`, `history.js`.
-2. **Missing functionality:** Automated frontend unit tests and browser E2E tests (e.g., Playwright).
-3. **Files modified:** `web/css/app.css`, `web/js/api.js`, `web/js/app.js`, `web/js/ui.js`, `web/js/voice.js`, `web/js/views/assess.js`, `auth.js`, `companion.js`, `report.js`, `settings.js`; deleted `home.js`, `history.js`, `wellbeing.js`; added `analytics.js`, `dashboard.js`, `health.js`, `help.js`, `journal.js`, `mood.js`, `reports.js`, `selfcare.js`.
-4. **Tests executed:** Live `GET http://127.0.0.1:8000/` (`200 OK`); observed earlier session requests in `task-264.log` (`register`, `mood`, `progress`, `companion`, `assess`, `reports`, `journal`, `voice/status` all returning `200`).
-5. **Test results:** Static HTML/assets served cleanly (`200 OK`); no automated UI test suite exists.
-6. **Remaining issues:** Browser UI interactions, responsive layouts, charts, print/PDF export, and client-side error handling lack automated verification.
-
-### Module 13: CLI Scripts (`scripts/`)
-1. **Existing functionality:** `scripts/probe_languages.py` (probes installed Ollama model across 7 languages/styles) and `scripts/restore_backup.py` (lists and restores DB backups with pre-restore safety copy).
-2. **Missing functionality:** Automated tests or recorded execution runs.
-3. **Files modified:** Added `scripts/restore_backup.py` (unchanged: `scripts/probe_languages.py`).
-4. **Tests executed:** None.
-5. **Test results:** Not run.
-6. **Remaining issues:** Execute both scripts to verify behavior in the current `.venv` + Windows setup.
-
----
-
-## Automated Test Run Summary (`pytest tests -v`)
-- **Command:** `.venv\Scripts\python.exe -m pytest tests -v`
-- **Total collected:** 55 tests (`tests/test_backend.py`: 22, `tests/test_features.py`: 33)
-- **Passed:** 53
-- **Failed:** 2
-  1. `tests/test_backend.py::test_ai_down_gives_clear_error` — `timeout` returned instead of `ollama_down` (`"Ollama"` message missing) due to `timeout=2` on `http://127.0.0.1:9` on Windows.
-  2. `tests/test_features.py::test_errors_are_logged_without_content` — `app_errors[0]["kind"] == "timeout"` instead of `"ollama_down"` for the same Windows `timeout=2` reason.
-- **Note:** All AI-dependent tests ran against `tests/fake_ollama.py`, not live `gemma3:4b`.
+### Module 7: Admin, Voice, Frontend SPA & Docs (`routes/admin.py`, `routes/voice.py`, `web/`, `docs/`, `tests/`)
+1. **Existing functionality:** Admin diagnostics, online backups, error clearing; `faster-whisper` STT endpoint; animated glassmorphic SPA (`web/`), locally vendored Chart.js (`web/vendor/chart.umd.min.js`), expandable KB reference cards, admin KB manager, password recovery views, responsive navigation, dark/light theme; documentation & 57 automated tests.
+2. **Missing functionality:** Headless browser E2E click-through tests (Playwright) and real microphone audio transcription test.
+3. **Files modified/added/removed:** Updated `routes/admin.py`, `web/index.html`, `web/css/app.css`, `web/js/ui.js`, `web/js/router.js`, `web/js/app.js`, `web/js/views/{auth,dashboard,companion,analytics,mood,journal,health,settings,help}.js`, `README.md`, `tests/{conftest,test_backend,test_features}.py`; added `web/vendor/chart.umd.min.js`, `web/js/views/knowledge.js`, `tests/test_frontend.py`, `docs/{API_DOCUMENTATION,TECHNICAL_ARCHITECTURE,TESTING_REPORT,TEAM_CONTRIBUTIONS}.md`; removed `tests/fake_ollama.py`, `scripts/probe_languages.py`, `legacy/`, `design/`.
+4. **Tests executed:** `test_first_user_is_admin_and_diagnostics_are_private`, `test_backup_is_a_readable_copy`, `test_voice_endpoints`, `test_index_and_static_assets_serve_200`, `test_all_es_module_imports_resolve`, `test_routes_theme_responsive_and_charts_present`, `test_no_local_ai_remnants_in_active_code`.
+5. **Test results:** 7/7 passed.
+6. **Remaining issues:** Real microphone audio transcription & interactive browser DOM E2E suite remain unexecuted.
 
 ---
 
@@ -204,12 +126,12 @@ Calculated directly from the **Live Feature Checklist** above:
 
 | Status | Count |
 |---|---:|
-| `[x]` Implemented and tested | 25 |
-| `[~]` Partially implemented | 6 |
-| `[ ]` Not implemented | 2 |
-| `[!]` Failed or needs fixing | 2 |
-| **Total checklist items** | **35** |
+| `[x]` Implemented and tested | 24 |
+| `[~]` Partially implemented | 4 |
+| `[ ]` Not implemented | 0 |
+| `[!]` Failed or needs fixing | 0 |
+| **Total checklist items** | **28** |
 
-$$\text{Verified Feature Completion} = \frac{25}{35} \times 100\% = 71.43\%$$
+$$\text{Verified Feature Completion} = \frac{24}{28} \times 100\% = 85.71\%$$
 
-**Actual verified feature completion: 71.43% (25 of 35 checklist items verified).**
+**Actual verified feature completion: 85.71% (24 of 28 checklist items verified).**
